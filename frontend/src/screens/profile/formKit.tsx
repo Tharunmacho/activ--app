@@ -349,7 +349,7 @@ export function ChoicePills<T extends string>({
         const fg = on ? PALETTE.white : disabled ? PALETTE.textFaint : PALETTE.textSoft;
         const inner = (
           <>
-            <View style={[k.radio, on && k.radioOn]}>
+            <View style={[k.radio, on && k.radioOn, on && { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}>
               {on ? <View style={[k.radioDot, { backgroundColor: p.accent }]} /> : null}
             </View>
             {o.icon ? <Icon name={o.icon} size={SIZE.iconSm + 2} color={fg} /> : null}
@@ -499,7 +499,7 @@ export const k = StyleSheet.create({
   checkText: { ...TYPE.body },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_k = k;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_TYPE = TYPE;

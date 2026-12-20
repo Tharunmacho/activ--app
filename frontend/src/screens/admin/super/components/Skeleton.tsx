@@ -23,11 +23,16 @@ export const SkeletonBar: React.FC<BarProps> = ({ width = '100%', height = 12, r
   return <Animated.View style={[{ width, height, borderRadius: radius, backgroundColor: PALETTE.divider, opacity }, style]} />;
 };
 
-const Card: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => (
+const Card: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => {
+  const styles = useLegacyAppearance(legacyAppearance_styles);
+  return (
   <View style={[styles.card, style]}>{children}</View>
 );
+};
 
-export const SkeletonTierCard: React.FC = () => (
+export const SkeletonTierCard: React.FC = () => {
+  const styles = useLegacyAppearance(legacyAppearance_styles);
+  return (
   <Card>
     <View style={styles.row}>
       <SkeletonBar width={44} height={44} radius={14} />
@@ -41,8 +46,11 @@ export const SkeletonTierCard: React.FC = () => (
     </View>
   </Card>
 );
+};
 
-export const SkeletonRegionCard: React.FC = () => (
+export const SkeletonRegionCard: React.FC = () => {
+  const styles = useLegacyAppearance(legacyAppearance_styles);
+  return (
   <Card>
     <View style={styles.row}>
       <SkeletonBar width={56} height={56} radius={28} />
@@ -54,8 +62,11 @@ export const SkeletonRegionCard: React.FC = () => (
     <SkeletonBar height={30} radius={12} style={styles.gapTop} />
   </Card>
 );
+};
 
-export const SkeletonRow: React.FC<{ lines?: number }> = ({ lines = 2 }) => (
+export const SkeletonRow: React.FC<{ lines?: number }> = ({ lines = 2 }) => {
+  const styles = useLegacyAppearance(legacyAppearance_styles);
+  return (
   <Card>
     <View style={styles.row}>
       <SkeletonBar width={48} height={48} radius={24} />
@@ -67,6 +78,7 @@ export const SkeletonRow: React.FC<{ lines?: number }> = ({ lines = 2 }) => (
     </View>
   </Card>
 );
+};
 
 /** Repeat any skeleton `count` times with the list's normal spacing. */
 export const SkeletonList: React.FC<{ count?: number; children?: React.ReactNode; variant?: 'row' | 'region' | 'tier' }> = ({
@@ -108,6 +120,6 @@ const styles = StyleSheet.create({
 
 export default SkeletonBar;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_styles = styles;

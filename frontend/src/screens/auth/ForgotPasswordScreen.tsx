@@ -178,5 +178,4 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation, route }) => {
 
 export default ForgotPasswordScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
 const sharedAppearance_styles = styles;

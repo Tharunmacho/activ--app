@@ -259,5 +259,5 @@ const s = StyleSheet.create({
 
 export default RegistrationStep2Screen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;

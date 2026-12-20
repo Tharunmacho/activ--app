@@ -22,20 +22,20 @@ export const ADMIN_TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 56 : 64;
 
 const ADMIN = premiumTone('admin');
 
-export const adminTabScreenOptions = (bottomInset: number) => {
+export const adminTabScreenOptions = (bottomInset: number, palette = PALETTE) => {
   const inset = Number(bottomInset || 0);
   return {
     headerShown: false,
-    tabBarActiveTintColor: PALETTE.indigo,
-    tabBarInactiveTintColor: PALETTE.textMuted,
+    tabBarActiveTintColor: palette.indigoDark,
+    tabBarInactiveTintColor: palette.textMuted,
     tabBarHideOnKeyboard: Platform.OS === 'android',
     tabBarStyle: {
       height: ADMIN_TAB_BAR_HEIGHT + inset,
       paddingBottom: inset + (inset > 0 ? SPACE.xxs : SPACE.sm),
       paddingTop: SPACE.sm - 2,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: 'rgba(84,64,212,0.14)',
-      backgroundColor: PALETTE.card,
+      borderTopColor: palette.border,
+      backgroundColor: palette.card,
       shadowColor: BRAND.indigoDeep,
       shadowOffset: { width: 0, height: -6 },
       shadowOpacity: 0.08,
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_styles = styles;
 const legacyAppearance_ADMIN = ADMIN;
 const legacyAppearance_PALETTE = PALETTE;

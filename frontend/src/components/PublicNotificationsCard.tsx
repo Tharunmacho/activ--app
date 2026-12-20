@@ -1,12 +1,12 @@
 import { useLegacyAppearance } from '../ui/legacyAppearance';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { BRAND, PALETTE, SPACE, TYPE, FitImage, PressableScale } from '../ui';
 import { getAuthToken } from '../services/api';
 import { getPublicNotice, getPublicNotices, PublicNotice, recordVisitorOpen, visitorPushEnabled } from '../services/visitorNotifications';
-import { disableVisitorNotifications, firebaseReady, pushPermission, syncPushRegistration } from '../services/pushNotifications';
+import { disableVisitorNotifications, firebaseReady, openPushSettings, pushPermission, syncPushRegistration } from '../services/pushNotifications';
 import { PublicShareButton } from './PublicShareButton';
 
 const date = (value: string) => {
@@ -28,6 +28,7 @@ export default function PublicNotificationsCard({ visible, noticeId, onClose, na
   const [error, setError] = useState('');
   const [pushError, setPushError] = useState('');
   const [enabled, setEnabled] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,7 @@ export default function PublicNotificationsCard({ visible, noticeId, onClose, na
 
   const preferences = useCallback(async (confirmed?: Awaited<ReturnType<typeof syncPushRegistration>>) => {
     const current = ++preferenceRevision.current;
-    setChecking(true); setEnabled(false);
+    setChecking(true); setEnabled(false); setSubscribed(false);
     try {
       const [auth, permission, optedIn] = await Promise.all([getAuthToken(), pushPermission(), visitorPushEnabled()]);
       if (current !== preferenceRevision.current) return;
@@ -52,6 +53,7 @@ export default function PublicNotificationsCard({ visible, noticeId, onClose, na
       if (current !== preferenceRevision.current) return;
       if (latestAuth) { setSignedIn(true); setPushError(''); return; }
       setEnabled(result === 'enabled' && permission === 'enabled' && optedIn);
+      setSubscribed((result === 'enabled' || result === 'unconfigured') && permission === 'enabled' && optedIn);
       setBlocked(result === 'disabled');
       setPushError(result === 'failed' ? 'This phone is not connected for notifications. Check your connection and try Enable again.'
         : result === 'disabled' ? 'Notifications are off. You can enable them in your phone settings.'
@@ -102,7 +104,7 @@ export default function PublicNotificationsCard({ visible, noticeId, onClose, na
       if (current !== preferenceRevision.current) return;
       if (auth) { onClose(); navigation.navigate('MemberNotifications'); return; }
       let result: Awaited<ReturnType<typeof syncPushRegistration>>;
-      if (enabled) { await disableVisitorNotifications(); result = 'signed-out'; }
+      if (subscribed) { await disableVisitorNotifications(); result = 'signed-out'; }
       else {
         // The explicit Enable press is the only permission request. A denial
         // stays here; opening phone settings requires a separate user action.
@@ -143,11 +145,12 @@ export default function PublicNotificationsCard({ visible, noticeId, onClose, na
                 </PressableScale>) : <><Text style={s.title}>You're all caught up</Text><Text style={s.copy}>New public events and updates will appear here.</Text></>}
         </ScrollView>
         {firebaseReady() && <View style={s.footer}>
-          <PressableScale disabled={busy || checking} accessibilityRole="button" accessibilityLabel={signedIn ? 'Manage notifications' : enabled ? 'Turn off notifications' : 'Enable notifications'} onPress={() => void toggle()} contentStyle={s.action}>
-            <Text style={s.actionText}>{busy ? 'Updating...' : checking ? 'Checking notifications...' : signedIn ? 'Manage notifications' : enabled ? 'Notifications on · Turn off' : 'Enable notifications'}</Text>
+          <PressableScale disabled={busy || checking} accessibilityRole="button" accessibilityLabel={signedIn ? 'Manage notifications' : subscribed ? 'Turn off notifications' : 'Enable notifications'} onPress={() => void toggle()} contentStyle={s.action}>
+            <Text style={s.actionText}>{busy ? 'Updating...' : checking ? 'Checking notifications...' : signedIn ? 'Manage notifications' : enabled ? 'Notifications on · Turn off' : subscribed ? 'Turn off notifications' : 'Enable notifications'}</Text>
           </PressableScale>
           {!!pushError && <Text accessibilityRole="alert" style={s.pushError}>{pushError}</Text>}
-          {blocked && <PressableScale accessibilityRole="button" accessibilityLabel="Open phone notification settings" onPress={() => { void Linking.openSettings(); }} contentStyle={s.action}><Text style={s.actionText}>Open phone settings</Text></PressableScale>}
+          {!signedIn && subscribed && !enabled && <PressableScale disabled={busy || checking} accessibilityRole="button" accessibilityLabel="Retry notification connection" onPress={() => void preferences()} contentStyle={s.action}><Text style={s.actionText}>Retry notification connection</Text></PressableScale>}
+          {(blocked || subscribed) && <PressableScale accessibilityRole="button" accessibilityLabel="Open phone notification settings" onPress={() => { void openPushSettings(); }} contentStyle={s.action}><Text style={s.actionText}>Sound and pop-up settings</Text></PressableScale>}
         </View>}
       </View>
     </View>

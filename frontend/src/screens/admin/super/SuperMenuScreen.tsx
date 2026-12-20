@@ -134,7 +134,7 @@ const SuperMenuScreen: React.FC = () => {
 
       {SUPER_MENU_SECTIONS.map((sec, si) => (
         <View key={sec.title} style={si === 0 ? s.firstSection : undefined}>
-          <Text style={s.section}>{sec.title}</Text>
+          <Text style={s.section} accessibilityRole="header">{sec.title}</Text>
           <View style={s.grid}>
             {sec.items.map((it) => {
               n += 1;
@@ -164,8 +164,8 @@ const SuperMenuScreen: React.FC = () => {
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
-  firstSection: { marginTop: -SPACE.lg },
-  section: { ...TYPE.eyebrow, color: PALETTE.indigoDark, marginHorizontal: SPACE.lg, marginTop: SPACE.lg, marginBottom: SPACE.md },
+  firstSection: { marginTop: 0 },
+  section: { ...TYPE.eyebrow, fontSize: 13, lineHeight: 18, fontWeight: '800', color: PALETTE.indigoDark, marginHorizontal: SPACE.lg, marginTop: SPACE.lg, marginBottom: SPACE.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'stretch', paddingHorizontal: SPACE.lg },
   cell: { width: '48.4%', marginBottom: SPACE.md },
   cellInner: { flex: 1 },
@@ -189,7 +189,7 @@ const s = StyleSheet.create({
 
 export default SuperMenuScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_CONSOLE_ACCENTS = CONSOLE_ACCENTS;
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;

@@ -727,8 +727,8 @@ export function ReportsPane({
             <Text style={s.body}>Next attempt: {when(item.nextAttemptAt)}</Text>
           )}
           <Text style={s.caption}>
-            We cannot tell whether an email was opened. A sent notification is
-            counted as seen only when someone taps it.
+            Email acceptance means the mail server accepted the message; inbox delivery
+            and opens are not confirmed. A notification is counted as seen only when someone taps it.
           </Text>
         </View>
       )}
@@ -884,7 +884,7 @@ const s = StyleSheet.create({
   },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_CONSOLE_LIST = CONSOLE_LIST;

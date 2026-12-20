@@ -27,7 +27,6 @@ import {
 import { SkeletonList } from './components/Skeleton';
 import EmptyState from './components/EmptyState';
 import { MenuButton } from '../shared/TierMenu';
-import AppUpdateSettings from './AppUpdateSettings';
 
 type Category = 'all' | 'application' | 'admin' | 'event' | 'authentication' | 'content';
 
@@ -549,7 +548,6 @@ const SystemScreen = ({ navigation }: any) => {
         </ConsoleCard>
       </FadeInUp>
 
-      <View style={styles.gutter}><AppUpdateSettings /></View>
       {!isEditing ? (
         <FadeInUp delay={220} style={styles.logout}>
           <ConsoleButton kind="danger" icon="logout" label="Log Out" onPress={handleLogout} />
@@ -676,7 +674,7 @@ const styles = StyleSheet.create({
 
 export default SystemScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_styles = styles;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_CONSOLE_ACCENTS = CONSOLE_ACCENTS;

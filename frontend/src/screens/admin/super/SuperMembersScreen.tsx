@@ -269,7 +269,7 @@ const s = StyleSheet.create({
 
 export default SuperMembersScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_CONSOLE_LIST = CONSOLE_LIST;

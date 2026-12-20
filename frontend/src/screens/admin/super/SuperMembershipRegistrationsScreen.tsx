@@ -198,6 +198,6 @@ export default function SuperMembershipRegistrationsScreen() {
 }
 const s = StyleSheet.create({ card: { marginHorizontal: SPACE.lg, marginVertical: SPACE.sm }, title: { ...TYPE.subheading, marginBottom: SPACE.sm }, body: { ...TYPE.caption, lineHeight: 21, marginVertical: SPACE.xs }, receipt: { paddingVertical: SPACE.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#dbe3ef' }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm } });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;

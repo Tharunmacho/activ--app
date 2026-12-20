@@ -151,13 +151,16 @@ export default function PublicExploreScreen({ navigation, route }: any) {
     <ExploreActiv navigation={navigation} sections={['contact']} publicAccess refreshKey={contactRefresh} />
   </View>;
 
-  const tabs = <View style={[s.tabs, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+  const tabs = <View style={[s.tabs, {
+    paddingBottom: Math.max(insets.bottom, 8),
+    paddingLeft: Math.max(insets.left, 12), paddingRight: Math.max(insets.right, 12),
+  }]}>
     <LinearGradient colors={[BRAND.navy, BRAND.blue900, '#234DB3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.tabRow}>{TABS.map(item => {
       const selected = section === item.key;
       return <PressableScale key={item.key} onPress={() => switchTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label}
         accessibilityState={{ selected }} style={s.tab} contentStyle={[s.tabContent, selected && s.tabContentSelected]}>
-        <View style={[s.tabIcon, selected && s.tabIconSelected]}><Icon name={item.icon} size={24} color={selected ? PALETTE.white : '#C7D8F7'} /></View>
-        <Text style={[s.tabText, selected && s.tabTextSelected]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.9} maxFontSizeMultiplier={1.2}>{item.label}</Text>
+        <View style={s.tabIcon}><Icon name={item.icon} size={24} color={selected ? BRAND.blue900 : '#DCE8FF'} /></View>
+        <Text style={[s.tabText, selected && s.tabTextSelected]} numberOfLines={2} maxFontSizeMultiplier={1.5}>{item.label}</Text>
       </PressableScale>;
     })}</LinearGradient>
   </View>;
@@ -191,7 +194,7 @@ export default function PublicExploreScreen({ navigation, route }: any) {
             <Text style={s.heroSubtitle}>{tab.subtitle}</Text>
           </View>
         </BrandHeaderBlock>
-        {section === 'home' ? home : section === 'zones' ? (ready && <View style={[s.gutter, s.directoryOverlap]}><SurfaceCard><ExploreZones zones={data.zones} openPage={openPage} /></SurfaceCard></View>) : <View style={[s.gutter, s.searchWrap]}>
+        {section === 'home' ? home : section === 'zones' ? (ready && <View style={[s.gutter, s.directoryOverlap]}><ExploreZones zones={data.zones} openPage={openPage} /></View>) : <View style={[s.gutter, s.searchWrap]}>
           <SurfaceCard padded={false} contentStyle={s.searchInner}>
             <View style={s.searchIcon}><Icon name="search" size={23} color={BRAND.blue} /></View>
             <TextInput style={s.searchInput} value={query} onChangeText={setQuery} placeholder={'Search ' + tab.label.toLowerCase()}
@@ -254,15 +257,14 @@ const s = StyleSheet.create({
   footer: { paddingTop: SPACE.sm, paddingBottom: SPACE.md }, legal: { flexDirection: 'row', gap: 7, backgroundColor: BRAND.navy, padding: 9, borderRadius: 20 },
   legalItem: { flex: 1, minWidth: 0 }, legalLink: { minHeight: 70, paddingHorizontal: 3, paddingVertical: 10, gap: 7, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#FFFFFF0D' },
   legalText: { color: '#E5EEFF', fontSize: 10.5, lineHeight: 15, textAlign: 'center', fontWeight: '600' }, footerText: { color: PALETTE.textMuted, fontSize: 10, textAlign: 'center', marginTop: 10 },
-  tabs: { backgroundColor: PALETTE.canvas, paddingTop: 6, paddingHorizontal: 12 },
-  tabRow: { flexDirection: 'row', width: '100%', maxWidth: 720, alignSelf: 'center', gap: 3, padding: 6,
-    borderRadius: 20, borderWidth: 1, borderColor: '#537CCB',
-    shadowColor: BRAND.shadowNavy, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 8 },
-  tab: { flex: 1, minWidth: 0 }, tabContent: { minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4, borderRadius: 14, borderWidth: 1, borderColor: 'transparent' },
-  tabContentSelected: { backgroundColor: '#FFFFFF12', borderColor: '#FFFFFF15' },
-  tabIcon: { width: 42, height: 28, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  tabIconSelected: { backgroundColor: '#FFFFFF15' },
-  tabText: { fontSize: 11, lineHeight: 15, color: '#C7D8F7', fontWeight: '600' }, tabTextSelected: { color: PALETTE.white, fontWeight: '800' },
+  tabs: { backgroundColor: PALETTE.canvas, paddingTop: 8 },
+  tabRow: { flexDirection: 'row', width: '100%', maxWidth: 720, alignSelf: 'center', gap: 2, padding: 5,
+    borderRadius: 24, borderWidth: 1, borderColor: '#3158A8',
+    shadowColor: BRAND.shadowNavy, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 12, elevation: 8 },
+  tab: { flex: 1, minWidth: 0 }, tabContent: { flexGrow: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 18 },
+  tabContentSelected: { backgroundColor: '#F0F6FF' },
+  tabIcon: { height: 28, alignItems: 'center', justifyContent: 'center' },
+  tabText: { alignSelf: 'stretch', flexShrink: 1, fontSize: 11, lineHeight: 15, textAlign: 'center', color: '#DCE8FF', fontWeight: '600' }, tabTextSelected: { color: BRAND.blue900, fontWeight: '800' },
 });
 
 // Theme-aware aliases preserve the original styles for non-React helpers.

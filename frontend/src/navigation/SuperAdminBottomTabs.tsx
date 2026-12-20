@@ -1,5 +1,5 @@
-import { useAppTheme } from '../ui/AppTheme';
 import React from 'react';
+import { useAppTheme } from '../ui/AppTheme';
 import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,7 +54,7 @@ function Tabs({ navigation }: { navigation: any }) {
         screenListeners={{
           focus: (e: any) => { try { menu.setActive(String(e?.target || '').split('-')[0]); } catch { /* ignore */ } },
         }}
-        screenOptions={adminTabScreenOptions(insets.bottom)}
+        screenOptions={adminTabScreenOptions(insets.bottom, palette)}
       >
         <Tab.Screen name="Hub" component={SuperAdminActionHubScreen} options={{ tabBarIcon: HubIcon }} />
         <Tab.Screen name="Admins" component={ManageAdminsScreen} options={{ tabBarIcon: AdminsIcon }} />

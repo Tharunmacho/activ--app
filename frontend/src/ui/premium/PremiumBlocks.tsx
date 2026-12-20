@@ -104,7 +104,7 @@ export function PremiumSectionHeader({ title, subtitle, action, onAction, tone =
   const p = premiumTone(tone);
   return (
     <View style={[s.sh, style]}>
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={s.shText}>
         <Text style={s.shTitle} accessibilityRole="header" maxFontSizeMultiplier={CAP}>{title}</Text>
         {subtitle ? <Text style={s.shSub} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
       </View>
@@ -297,11 +297,12 @@ const makeStyles = ({ palette: PALETTE, type: TYPE, brand: BRAND }: AppTheme) =>
   },
   cardPad: { padding: SPACE.lg + 2 },
 
-  sh: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginHorizontal: SPACE.lg, marginTop: SPACE.xl + 4, marginBottom: SPACE.md },
-  shTitle: { ...TYPE.heading, fontSize: 18, lineHeight: 24, letterSpacing: -0.3 },
+  sh: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm, marginHorizontal: SPACE.lg, marginTop: SPACE.xl + 4, marginBottom: SPACE.md },
+  shText: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 },
+  shTitle: { ...TYPE.heading, fontSize: 18, lineHeight: 24, fontWeight: '800', letterSpacing: -0.3 },
   shSub: { ...TYPE.caption, fontWeight: '400', marginTop: 2 },
   shAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32, paddingLeft: SPACE.md, paddingRight: SPACE.sm, borderRadius: 999 },
-  shActionText: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
+  shActionText: { fontSize: 13, lineHeight: 17, fontWeight: '700', flexShrink: 1 },
 
   chipShadow: { shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 3 },
   chipSheen: { position: 'absolute', left: 0, right: 0, top: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.16)' },

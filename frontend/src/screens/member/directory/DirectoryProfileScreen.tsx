@@ -16,6 +16,7 @@ import { useMemberAccess, useLockedCta, runMembershipCta } from '../useMemberAcc
 import { longDate } from '../events/eventFormat';
 import { MEMBERS_ONLY_COPY } from '../messages/messageCopy';
 import { PhotoViewer } from '../../../ui/PhotoViewer';
+import CatalogueAlbum from '../../../components/CatalogueAlbum';
 
 /**
  * One member's directory card — website `DirectoryProfile.tsx`.
@@ -64,7 +65,9 @@ const DirectoryProfileScreen = ({ navigation, route }: any) => {
   const [askedToConnect, setAskedToConnect] = useState(false);
   const [seen] = useState(() => new Set<string>());
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [albumAt, setAlbumAt] = useState<number | null>(null);
   useEffect(() => { setPhotoOpen(false); }, [id, m?.profilePhoto]);
+  useEffect(() => { setAlbumAt(null); }, [id]);
 
   const isSelf = !!id && [profile?.memberId, profile?._id, profile?.id, profile?.userId]
     .filter(Boolean).map(String).includes(id);
@@ -234,9 +237,9 @@ const DirectoryProfileScreen = ({ navigation, route }: any) => {
                   key={pid || `${p?.name || 'product'}-${i}`}
                   style={styles.productCell}
                   contentStyle={styles.productShadow}
-                  onPress={() => viewProduct(pid)}
+                  onPress={() => { viewProduct(pid); setAlbumAt(i); }}
                   accessibilityRole="button"
-                  accessibilityLabel={p?.name || 'Product'}
+                  accessibilityLabel={`${p?.name || 'Product'}, view photos and details`}
                 >
                   <View style={styles.product}>
                     {image ? <FitImage uri={image} style={styles.productImg} /> : (
@@ -244,7 +247,8 @@ const DirectoryProfileScreen = ({ navigation, route }: any) => {
                     )}
                     <View style={styles.productBody}>
                       <Text style={styles.itemTitle} numberOfLines={2}>{p?.name || 'Product'}</Text>
-                      {p?.category ? <Text style={styles.sub} numberOfLines={1}>{p.category}</Text> : null}
+                      <Text style={styles.sub} numberOfLines={1}>{p?.category ? `Product · ${p.category}` : 'Product'}</Text>
+                      {p?.description ? <Text style={styles.desc} numberOfLines={2} maxFontSizeMultiplier={1.3}>{p.description}</Text> : null}
                       {Number(p?.price) > 0 ? <Text style={styles.price}>{money(p.price)}</Text> : null}
                     </View>
                   </View>
@@ -260,6 +264,7 @@ const DirectoryProfileScreen = ({ navigation, route }: any) => {
       </FadeInUp>
     </PremiumPage>
       <PhotoViewer url={photo} visible={photoOpen} onClose={() => setPhotoOpen(false)} title={m?.fullName || 'Profile photo'} />
+      <CatalogueAlbum items={products} startIndex={albumAt} onClose={() => setAlbumAt(null)} onProductShown={(it) => viewProduct(it.key)} />
     </>
   );
 };
@@ -291,11 +296,12 @@ const styles = StyleSheet.create({
   productImg: { width: '100%', aspectRatio: 4 / 3, backgroundColor: PALETTE.field },
   productFallback: { alignItems: 'center', justifyContent: 'center' },
   productBody: { padding: SPACE.md },
+  desc: { ...TYPE.caption, fontSize: 11, lineHeight: 15, marginTop: SPACE.xs },
   price: { ...TYPE.bodyStrong, color: PALETTE.blueDark, marginTop: SPACE.xs, fontVariant: ['tabular-nums'] },
 });
 
 export default DirectoryProfileScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_styles = styles;
 const legacyAppearance_PALETTE = PALETTE;

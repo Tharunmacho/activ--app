@@ -267,11 +267,11 @@ export function AutomationPane({ header, refreshKey = 0 }: { header?: React.Reac
           style={s.note}
           kind="red"
           icon="error-outline"
-          text={`Email is not being sent right now — ${health.email.configured === false ? 'no email server is set up' : `the mail server refused the login${health.email.error ? ` (${health.email.error})` : ''}`}. Correct EMAIL_HOST / EMAIL_USER / EMAIL_PASS on the server; failed emails go out automatically once it works.`}
+          text={`Email needs attention: ${health.email.error || (health.email.configured === false ? 'SMTP settings are incomplete.' : 'The server could not confirm email health.')} Open Delivery log & setup to review the affected sender. Provider pauses need account review; only eligible confirmed failures can be retried after recovery.`}
         />
       ) : health?.email?.ok ? (
         <Text style={s.healthOk} maxFontSizeMultiplier={1.3}>
-          ✓ Email server connected{health.autoRetry?.enabled ? ` · failures retried automatically every ${health.autoRetry.everyMinutes} min` : ''}
+          ✓ SMTP login succeeded; inbox delivery is not confirmed{health.autoRetry?.enabled ? ` · eligible failures checked every ${health.autoRetry.everyMinutes} min` : ''}
         </Text>
       ) : null}
 
@@ -445,7 +445,7 @@ const s = StyleSheet.create({
   pageNo: { fontSize: 14, fontWeight: '800', color: PALETTE.textSoft },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_s = s;
 const legacyAppearance_CONSOLE_LIST = CONSOLE_LIST;

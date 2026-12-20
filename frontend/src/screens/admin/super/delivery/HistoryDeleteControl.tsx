@@ -147,5 +147,5 @@ const s = StyleSheet.create({
   error: { fontSize: 14, lineHeight: 21, color: PALETTE.redDark },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;

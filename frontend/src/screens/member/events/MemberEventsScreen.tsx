@@ -62,11 +62,10 @@ function EventCard({ e, seat, onPress }: { e: any; seat?: SeatInfo | null; onPre
   return (
     <SurfaceCard
       padded={false}
-      stretch
       accent={reg ? (awaitingPayment ? '#FCD34D' : '#A7F3D0') : undefined}
       contentStyle={past ? { opacity: 0.94 } : undefined}
     >
-      <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${e?.title || 'Untitled event'}, ${action}`} style={{ flex: 1 }} contentStyle={{ flex: 1 }}>
+      <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${e?.title || 'Untitled event'}, ${action}`}>
       {banner ? (
         <View style={styles.bannerWrap}>
           <FitImage uri={banner} style={styles.banner} fit={e?.media?.fit === 'cover' ? 'cover' : 'contain'} accessibilityLabel={e?.bannerAlt || ''} />
@@ -84,38 +83,48 @@ function EventCard({ e, seat, onPress }: { e: any; seat?: SeatInfo | null; onPre
       ) : null}
 
       <View style={styles.body}>
-        <DateTile date={e?.startAt} muted={past} size={58} />
-        <View style={styles.main}>
-          {(e?.category || e?.audience === 'paid' || reg) ? (
-            <View style={styles.chips}>
-              {e?.category ? <Badge label={String(e.category)} color={PALETTE.blueDark} bg={PALETTE.blueSoft} size="sm" style={{ maxWidth: 150 }} /> : null}
-              {e?.audience === 'paid' ? <Badge label="Members only" icon="lock" color={PALETTE.amberDark} bg={PALETTE.amberSoft} size="sm" /> : null}
-              {reg ? <Badge label={label} status={seatTone} icon={awaitingPayment ? 'schedule' : 'verified'} size="sm" /> : null}
-            </View>
-          ) : null}
-          <Text style={styles.title} numberOfLines={2}>{e?.title || 'Untitled event'}</Text>
+        <View style={styles.headingRow}>
+          <DateTile date={e?.startAt} muted={past} size={58} />
+          <View style={styles.main}>
+            {(e?.category || e?.audience === 'paid' || reg) ? (
+              <View style={styles.chips}>
+                {e?.category ? <Badge label={String(e.category)} color={PALETTE.blueDark} bg={PALETTE.blueSoft} size="sm" style={{ maxWidth: 150 }} /> : null}
+                {e?.audience === 'paid' ? <Badge label="Members only" icon="lock" color={PALETTE.amberDark} bg={PALETTE.amberSoft} size="sm" /> : null}
+                {reg ? <Badge label={label} status={seatTone} icon={awaitingPayment ? 'schedule' : 'verified'} size="sm" /> : null}
+              </View>
+            ) : null}
+            <Text style={styles.title}>{e?.title || 'Untitled event'}</Text>
+          </View>
+        </View>
+        <View style={styles.details}>
           <View style={styles.metaRow}>
             <Icon name="schedule" size={SIZE.iconSm} color={PALETTE.textFaint} />
-            <Text style={styles.meta} numberOfLines={1}>
+            <Text style={styles.meta}>
               {e?.startAt ? [d.time, !banner ? when : ''].filter(Boolean).join(' · ') : 'Date to be confirmed'}
             </Text>
           </View>
           {String(e?.mode || '') === 'online' ? (
             <View style={styles.metaRow}>
               <Icon name="videocam" size={SIZE.iconSm} color={PALETTE.textFaint} />
-              <Text style={styles.meta} numberOfLines={1}>Online{e?.onlinePlatform ? ` · ${e.onlinePlatform}` : ''}</Text>
+              <Text style={styles.meta}>Online</Text>
             </View>
           ) : venue ? (
             <View style={styles.metaRow}>
               <Icon name="place" size={SIZE.iconSm} color={PALETTE.textFaint} />
-              <Text style={styles.meta} numberOfLines={2}>{venue}</Text>
+              <Text style={styles.meta}>{venue}</Text>
             </View>
           ) : null}
           {reg && seats > 1 ? (
             <View style={styles.metaRow}><Icon name="groups" size={SIZE.iconSm} color={PALETTE.textFaint} /><Text style={styles.meta}>{seats} seats</Text></View>
           ) : null}
           {reg?.bookingRef ? (
-            <View style={styles.metaRow}><Icon name="confirmation-number" size={SIZE.iconSm} color={PALETTE.textFaint} /><Text style={[styles.meta, styles.ref]} selectable numberOfLines={1}>{reg.bookingRef}</Text></View>
+            <View style={styles.bookingReference}>
+              <Icon name="confirmation-number" size={SIZE.iconSm} color={PALETTE.blueDark} />
+              <View style={styles.referenceText}>
+                <Text style={styles.referenceLabel}>Booking reference</Text>
+                <Text style={styles.ref} selectable>{reg.bookingRef}</Text>
+              </View>
+            </View>
           ) : null}
         </View>
       </View>
@@ -127,17 +136,17 @@ function EventCard({ e, seat, onPress }: { e: any; seat?: SeatInfo | null; onPre
 
       <View style={styles.footer}>
         {!banner ? (
-          <Text style={[styles.price, free && { color: PALETTE.greenDark }]} numberOfLines={1}>{priceLabel(e)}</Text>
-        ) : <View style={{ flex: 1 }} />}
-        <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${action}: ${e?.title || 'Untitled event'}`} style={{ maxWidth: '64%' }}>
+          <Text style={[styles.price, free && { color: PALETTE.greenDark }]}>{priceLabel(e)}</Text>
+        ) : null}
+        <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${action}: ${e?.title || 'Untitled event'}`} style={styles.actionWrap}>
         {ok ? (
           <View style={[styles.action, { backgroundColor: PALETTE.greenSoft }]}>
-            <Text style={[styles.actionText, { color: PALETTE.greenDark }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{action}</Text>
+            <Text style={[styles.actionText, { color: PALETTE.greenDark }]}>{action}</Text>
             <Icon name="arrow-forward" size={SIZE.iconSm} color={PALETTE.greenDark} />
           </View>
         ) : (
           <LinearGradient colors={actionColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.action}>
-            <Text style={styles.actionText} numberOfLines={1} maxFontSizeMultiplier={1.3}>{action}</Text>
+            <Text style={styles.actionText}>{action}</Text>
             <Icon name="arrow-forward" size={SIZE.iconSm} color={PALETTE.white} />
           </LinearGradient>
         )}
@@ -149,10 +158,10 @@ function EventCard({ e, seat, onPress }: { e: any; seat?: SeatInfo | null; onPre
 
 const MemberEventsScreen = ({ navigation }: any) => {
   const styles = useLegacyAppearance(legacyAppearance_styles);
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [viewportWidth, setViewportWidth] = useState(width);
   const availableWidth = Math.max(1, viewportWidth - SPACE.lg * 2);
-  const columns = availableWidth >= 640 ? 2 : 1;
+  const columns = availableWidth >= 640 && fontScale <= 1.2 ? 2 : 1;
   const cardWidth = (availableWidth - SPACE.md * (columns - 1)) / columns;
   const carousel = useRef<FlatList<any>>(null);
   const now = useEventClock();
@@ -221,7 +230,7 @@ const MemberEventsScreen = ({ navigation }: any) => {
         <View testID="member-event-filters" style={styles.gutter}>
           <EventFilters events={events} value={filters} onChange={setFilters} />
         </View>
-        {!loading && !error && !!rows.length && <FlatList testID="member-event-carousel" ref={carousel} key={tab} horizontal data={rows}
+        {!loading && !error && !!rows.length && <FlatList testID="member-event-carousel" ref={carousel} key={tab} horizontal data={rows} style={styles.carousel}
           onLayout={({ nativeEvent }) => {
             const measured = nativeEvent.layout.width;
             if (Number.isFinite(measured) && measured > 0) setViewportWidth(measured);
@@ -259,8 +268,11 @@ const MemberEventsScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   gutter: { paddingHorizontal: SPACE.lg },
-  cardRow: { gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingTop: SPACE.xs, paddingBottom: SPACE.lg, alignItems: 'stretch' },
-  cardCell: { flexGrow: 1 },
+  // Horizontal cards measure their complete content before the footer. A
+  // vertical flex: 1 chain here can collapse the body during Android layout.
+  carousel: { flexGrow: 0 },
+  cardRow: { gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingTop: SPACE.xs, paddingBottom: SPACE.lg, alignItems: 'flex-start' },
+  cardCell: { flexGrow: 0, flexShrink: 0 },
   tabs: { marginTop: -PREMIUM_OVERLAP },
   bannerWrap: { width: '100%', height: 148, backgroundColor: PALETTE.field },
   banner: { width: '100%', height: '100%' },
@@ -275,20 +287,26 @@ const styles = StyleSheet.create({
     backgroundColor: PALETTE.white,
   },
   pricePillText: { fontSize: 13, lineHeight: 17, fontWeight: '800', color: BRAND.navy, fontVariant: ['tabular-nums'] },
-  body: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.md, padding: SPACE.lg, flexGrow: 1 },
+  body: { padding: SPACE.lg, gap: SPACE.md },
+  headingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.md },
+  details: { gap: SPACE.sm },
   main: { flex: 1, minWidth: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.xs + 2, marginBottom: SPACE.sm },
   title: { ...TYPE.heading, fontSize: 17, lineHeight: 23, color: BRAND.navyDeep },
-  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.xs + 2, marginTop: SPACE.xs + 2 },
-  meta: { ...TYPE.caption, fontSize: 13, lineHeight: 17, flexShrink: 1, minWidth: 0 },
-  ref: { fontWeight: '800', color: PALETTE.blueDark, letterSpacing: 0.4 },
+  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm },
+  meta: { ...TYPE.caption, fontSize: 13, lineHeight: 19, flex: 1, minWidth: 0 },
+  bookingReference: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm, padding: SPACE.md, borderRadius: 12, backgroundColor: PALETTE.blueTint, marginTop: SPACE.xs },
+  referenceText: { flex: 1, minWidth: 0, gap: SPACE.xs },
+  referenceLabel: { color: PALETTE.textMuted, fontSize: 12, lineHeight: 17, fontWeight: '500' },
+  ref: { fontSize: 13, lineHeight: 20, fontWeight: '700', color: PALETTE.blueDark, letterSpacing: 0.3 },
   meter: { marginHorizontal: SPACE.lg, marginTop: -SPACE.xs, marginBottom: SPACE.md },
   footer: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, paddingHorizontal: SPACE.lg,
     paddingVertical: SPACE.md, borderTopWidth: 1, borderTopColor: PALETTE.divider, backgroundColor: PALETTE.blueTint,
   },
   price: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: BRAND.navy, flexShrink: 1, minWidth: 0, fontVariant: ['tabular-nums'] },
-  action: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, paddingHorizontal: SPACE.md + 2, minHeight: 44, borderRadius: 999, flexShrink: 0 },
+  actionWrap: { maxWidth: '100%', marginLeft: 'auto', flexShrink: 1 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, paddingHorizontal: SPACE.md + 2, paddingVertical: SPACE.sm, minHeight: 44, borderRadius: 999 },
   actionText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: PALETTE.white, flexShrink: 1 },
 });
 

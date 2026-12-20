@@ -1,28 +1,31 @@
 import { useLegacyAppearance } from '../ui/legacyAppearance';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { GestureResponderEvent, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { publicShareUrl, sharePublicPage } from '../services/contentShare';
+import { GlassIconButton } from '../ui';
 
-export function PublicShareButton({ path, title, label = 'Share', compact = true, style }: {
-  path: string; title: string; label?: string; compact?: boolean; style?: StyleProp<ViewStyle>;
+export function PublicShareButton({ path, title, label = 'Share', compact = true, appearance = 'surface', style }: {
+  path: string; title: string; label?: string; compact?: boolean; appearance?: 'surface' | 'glass'; style?: StyleProp<ViewStyle>;
 }) {
   const styles = useLegacyAppearance(legacyAppearance_styles);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true), working = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   if (!publicShareUrl(path)) return null;
+  const onShare = (event?: GestureResponderEvent) => {
+    event?.stopPropagation?.();
+    if (working.current) return;
+    working.current = true; setBusy(true);
+    void sharePublicPage({ path, title }).finally(() => {
+      working.current = false;
+      if (mounted.current) setBusy(false);
+    });
+  };
+  if (appearance === 'glass') return <GlassIconButton icon="share" onPress={onShare} disabled={busy} accessibilityLabel={`Share ${title || 'ACTIV'}`} style={style} />;
   return <Pressable accessibilityRole="button" accessibilityLabel={`Share ${title || 'ACTIV'}`}
     accessibilityState={{ disabled: busy }} disabled={busy} hitSlop={4}
-    onPress={event => {
-      event?.stopPropagation?.();
-      if (working.current) return;
-      working.current = true; setBusy(true);
-      void sharePublicPage({ path, title }).finally(() => {
-        working.current = false;
-        if (mounted.current) setBusy(false);
-      });
-    }} style={({ pressed }) => [styles.button, compact && styles.compact, (pressed || busy) && styles.pressed, style]}>
+    onPress={onShare} style={({ pressed }) => [styles.button, compact && styles.compact, (pressed || busy) && styles.pressed, style]}>
     <View style={compact && styles.iconSurface}><Icon name="share" size={18} color="#1955CF" /></View>
     {!compact && <Text style={styles.label}>{busy ? 'Sharing…' : label}</Text>}
   </Pressable>;
@@ -38,5 +41,5 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: '#1955CF', flexShrink: 1 },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_styles = styles;

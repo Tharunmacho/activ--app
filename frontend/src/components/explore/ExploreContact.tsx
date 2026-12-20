@@ -71,6 +71,6 @@ const s = StyleSheet.create({
   contactButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: 12, backgroundColor: PALETTE.blueSoft, borderRadius: 12, marginTop: SPACE.md }, contactButtonText: { color: BRAND.blue, fontSize: 13, fontWeight: '700' },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_BRAND = BRAND;

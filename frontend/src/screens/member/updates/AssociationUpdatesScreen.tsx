@@ -10,7 +10,7 @@ import {
 import { listAnnouncements } from '../../../services/memberApi';
 import { resolveMediaUrl } from '../../../config/api.config';
 import { useLoad } from '../useLoad';
-import { CATEGORIES, categoryStyle, categoryGlyph } from './updateFormat';
+import { CATEGORIES, categoryStyle, useCategoryStyle, categoryGlyph } from './updateFormat';
 
 /**
  * Association Updates — website `features/member/pages/AssociationUpdates.tsx`.
@@ -34,6 +34,7 @@ const publishedTime = (u: any) => {
 };
 
 function UpdateCard({ u, index, onPress }: { u: any; index: number; onPress: () => void }) {
+  const categoryStyle = useCategoryStyle();
   const styles = useLegacyAppearance(legacyAppearance_styles);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
   const BRAND = useLegacyAppearance(legacyAppearance_BRAND);
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
 
 export default AssociationUpdatesScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_styles = styles;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_BRAND = BRAND;

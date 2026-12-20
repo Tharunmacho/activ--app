@@ -1,5 +1,5 @@
-import { useAppTheme } from '../../../ui/AppTheme';
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
+import { useAppTheme } from '../../../ui/AppTheme';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, View, Text, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
@@ -36,13 +36,14 @@ export default function PlatinumMembershipCard({ name, memberId, since, active, 
 }
 
 export function PlatinumMemberShortcuts({ onBusiness, onDocuments, onReceipt }: { onBusiness: () => void; onDocuments: () => void; onReceipt: () => void }) {
-  const { palette, isDark } = useAppTheme();
   const s = useLegacyAppearance(legacyAppearance_s);
-  return <View style={s.shortcuts}><Text style={s.sectionLabel}>YOUR MEMBER SPACE</Text><View style={s.shortcutRow}>{[
+  const { palette, isDark } = useAppTheme();
+  const ink = isDark ? '#F0D38F' : '#876018';
+  return <View style={s.shortcuts}><Text style={[s.sectionLabel, { color: palette.textMuted }]}>YOUR MEMBER SPACE</Text><View style={s.shortcutRow}>{[
     { label: 'Business', icon: 'business-center', onPress: onBusiness },
     { label: 'Documents', icon: 'description', onPress: onDocuments },
     { label: 'Receipt', icon: 'receipt-long', onPress: onReceipt },
-  ].map(action => <PressableScale key={action.label} onPress={action.onPress} style={s.shortcutFlex} accessibilityRole="button" accessibilityLabel={`Open ${action.label.toLowerCase()}`}><LinearGradient colors={['#fff9e9', '#f7ebc9']} style={s.shortcut}><Icon name={action.icon} size={23} color="#876018" /><Text style={s.shortcutText}>{action.label}</Text><Icon name="north-east" size={14} color="#876018" style={s.shortcutArrow} /></LinearGradient></PressableScale>)}</View></View>;
+  ].map(action => <PressableScale key={action.label} onPress={action.onPress} style={s.shortcutFlex} accessibilityRole="button" accessibilityLabel={`Open ${action.label.toLowerCase()}`}><LinearGradient colors={isDark ? ['#29261e', '#353024'] : ['#fff9e9', '#f7ebc9']} style={[s.shortcut, isDark && { borderColor: '#625436' }]}><Icon name={action.icon} size={23} color={ink} /><Text style={[s.shortcutText, { color: ink }]}>{action.label}</Text><Icon name="north-east" size={14} color={ink} style={s.shortcutArrow} /></LinearGradient></PressableScale>)}</View></View>;
 }
 
 const s = StyleSheet.create({

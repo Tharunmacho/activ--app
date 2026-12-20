@@ -468,7 +468,7 @@ const s = StyleSheet.create({
   br: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 10 },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_CONSOLE_LIST = CONSOLE_LIST;

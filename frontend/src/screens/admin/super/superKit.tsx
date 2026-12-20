@@ -138,6 +138,6 @@ export function useRegionNames(states: any[], state?: string, district?: string)
   }, [states, state, district]);
 }
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;

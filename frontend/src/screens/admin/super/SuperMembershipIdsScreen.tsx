@@ -3,7 +3,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Alert, View, Text, StyleSheet, RefreshControl } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ConsoleScroll, ConsoleHeader, ConsoleCard, ConsoleSearch, ConsoleButton, ConsoleNote, GlassIconButton, PremiumInput, SPACE, PALETTE } from '../../../ui';
-import { correctionForm, listMembershipIds, getMembershipId, updateMembershipId, deleteMembershipId, visibleMembershipIds, type MembershipIdRecord, type MembershipIdCorrection, type MembershipIdPage } from '../../../services/membershipIdApi';
+import { correctionForm, listMembershipIds, getMembershipId, updateMembershipId, deleteMembershipId, visibleMembershipIds, idLegend, idExample, type MembershipIdRecord, type MembershipIdCorrection, type MembershipIdPage } from '../../../services/membershipIdApi';
 import { errorText } from '../../../services/superApi';
 import { ToggleRow } from './superKit';
 
@@ -65,7 +65,7 @@ export default function SuperMembershipIdsScreen() {
         <Text style={s.heading}>{selected.planName} · {selected.status}</Text>
         <PremiumInput tone="admin" label="Membership ID" value={form.membershipNumber} editable={selected.editable && !saving && !form.generateId} autoCapitalize="characters" onChangeText={v => change('membershipNumber', v.toUpperCase())} />
         {selected.editable && <ToggleRow label="Assign the next available category ID" value={form.generateId} onChange={v => { if (!saving) change('generateId', v); }} />}
-        <Text style={s.help}>Example: ACTIV-BEG-20261012-001. Previous IDs remain searchable.</Text>
+        <Text style={s.help}>Example: {idExample(data)}. Previous IDs remain searchable.</Text>
         {INPUTS.map(([key, label]) => <PremiumInput key={key} tone="admin" label={label} value={form[key]} editable={selected.editable && !saving} onChangeText={v => change(key, v)} maxLength={200} autoCapitalize={key === 'email' ? 'none' : 'words'} keyboardType={key === 'email' ? 'email-address' : key.includes('Number') ? 'phone-pad' : 'default'} />)}
         <PremiumInput tone="admin" label="Member since (YYYY-MM-DD)" value={form.memberSince} editable={selected.editable && !saving} onChangeText={v => change('memberSince', v)} maxLength={10} />
         {!selected.lifetime && <PremiumInput tone="admin" label="Valid through, inclusive (YYYY-MM-DD)" value={form.validUntil} editable={selected.editable && !saving} onChangeText={v => change('validUntil', v)} maxLength={10} />}
@@ -76,7 +76,7 @@ export default function SuperMembershipIdsScreen() {
       {selected.editable && <View style={s.card}><ConsoleButton label="Save changes" icon="save" onPress={save} loading={saving} disabled={saving || !form.note.trim()} /></View>}
       {!!selected.history.length && <ConsoleCard style={s.card}><Text style={s.heading}>Correction history</Text>{selected.history.map((entry, i) => <View key={i} style={s.history}><Text style={s.body}>{entry.note}</Text><Text style={s.help}>{entry.by} · {new Date(entry.at).toLocaleDateString('en-IN')}</Text>{Object.entries(entry.changes).map(([key, value]) => <Text key={key} selectable style={s.help}>{key}: {String(value.before ?? '—')} → {String(value.after ?? '—')}</Text>)}</View>)}</ConsoleCard>}
     </> : <>
-      <ConsoleNote style={s.card} text="BEG Beginner · INT Intermediate · IDL Ideal · STU Student · ASP Aspirant · LIF Lifetime. IDs include the joining date and a unique daily number." />
+      <ConsoleNote style={s.card} text={`${idLegend(data) ? idLegend(data) + '. ' : ''}IDs include the joining date and a unique daily number.`} />
       <View style={s.card}><ConsoleSearch value={query} onChangeText={setQuery} placeholder="ID, name, email or mobile" onSubmitEditing={() => { setSearch(query); setPage(1); }} /><ConsoleButton label="Search members" icon="search" onPress={() => { setSearch(query); setPage(1); if (search === query && page === 1) void load(); }} /></View>
       {!!error && <ConsoleNote style={s.card} kind="red" text={error} />}
       <Text style={[s.help, s.card]}>{loading ? 'Loading members…' : `${data?.total || 0} members`}</Text>
@@ -105,5 +105,5 @@ const s = StyleSheet.create({
   actions: { gap: SPACE.sm, alignItems: 'stretch' },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;

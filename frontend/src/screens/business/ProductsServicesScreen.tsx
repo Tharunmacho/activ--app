@@ -1,5 +1,5 @@
-import { useLegacyAppearance } from '../../ui/legacyAppearance';
-import { useAppTheme } from '../../ui/AppTheme';
+import { useAppTheme, useThemeStyles } from '../../ui/AppTheme';
+import type { AppTheme } from '../../ui/AppTheme';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { View, Text, FlatList, StyleSheet, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -11,10 +11,8 @@ import api from '../../services/api';
 import { ENDPOINTS, resolveMediaUrl } from '../../config/api.config';
 import { useActiveCompany, useActiveCompanyStore } from '../../stores/activeCompanyStore';
 import { BusinessTabBar } from './BusinessTabBar';
-import {
-  Notice, Badge, PALETTE, SPACE, TYPE, money,
-  BrandFrame, BrandHeaderBlock, BrandTopBar, BrandHero, GlassIconButton, GlassFigure, PREMIUM_OVERLAP, FadeInUp,
-  LiftCard, LiftSearchBar, ArtEmptyState, ProductCrate3D, SearchLens3D, PressableScale, premiumTone, FitImage } from '../../ui';
+import CatalogueAlbum from '../../components/CatalogueAlbum';
+import { Notice, Badge, SPACE, money, BrandFrame, BrandHeaderBlock, BrandTopBar, BrandHero, GlassIconButton, GlassFigure, PREMIUM_OVERLAP, FadeInUp, LiftCard, LiftSearchBar, ArtEmptyState, ProductCrate3D, SearchLens3D, PressableScale, FitImage } from '../../ui';
 import { BUSINESS_TAB_ROUTES, CardSkeletons, CHIP } from './businessKit';
 
 type ProductsServicesScreenNavigationProp = NativeStackNavigationProp<
@@ -42,7 +40,7 @@ interface Product {
 
 const ProductsServicesScreen: React.FC<Props> = ({ navigation }) => {
   const { palette: PALETTE, type: TYPE } = useAppTheme();
-  const styles = useLegacyAppearance(legacyAppearance_styles);
+  const styles = useThemeStyles(makeStyles);
   const route = useRoute<ProductsServicesScreenRouteProp>();
   const { companyId: routeCompanyId } = route.params || {};
 
@@ -51,11 +49,13 @@ const ProductsServicesScreen: React.FC<Props> = ({ navigation }) => {
   const loadCompanies = useActiveCompanyStore((state) => state.loadCompanies);
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [productsCompanyId, setProductsCompanyId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   // Website Products.tsx: a search over name + description, and a load failure
   // that SAYS so rather than rendering as an empty catalogue.
   const [searchQuery, setSearchQuery] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [albumAt, setAlbumAt] = useState<number | null>(null);
 
   // Bumped every time the screen regains focus. The data effects below key off
   // it as well as the company id, so returning here after creating, editing or
@@ -68,10 +68,11 @@ const ProductsServicesScreen: React.FC<Props> = ({ navigation }) => {
       setFocusTick((tick) => tick + 1);
       // A route param is an explicit switch (e.g. "Products" from Manage
       // Companies) — it becomes the new active company everywhere.
-      if (routeCompanyId) {
-        setActiveCompany(routeCompanyId);
-      }
-      loadCompanies();
+      let active = true;
+      void loadCompanies().then(list => {
+        if (active && routeCompanyId && list.some(company => company._id === routeCompanyId)) setActiveCompany(routeCompanyId);
+      });
+      return () => { active = false; };
     }, [routeCompanyId, setActiveCompany, loadCompanies])
   );
 
@@ -79,23 +80,27 @@ const ProductsServicesScreen: React.FC<Props> = ({ navigation }) => {
     const companyId = selectedCompany?._id;
     if (!companyId) {
       setProducts([]);
+      setProductsCompanyId('');
       setIsLoading(false);
       return;
     }
     setIsLoading(true);
-    fetchProductsForCompany(companyId).finally(() => setIsLoading(false));
+    void fetchProductsForCompany(companyId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCompany?._id, focusTick]);
 
   const fetchProductsForCompany = async (targetCompanyId: string) => {
     if (!targetCompanyId) return;
+    const isCurrent = () => useActiveCompanyStore.getState().activeCompanyId === targetCompanyId;
     try {
       const response = await api.get(ENDPOINTS.PRODUCTS.LIST, {
         params: { companyId: targetCompanyId },
       });
+      if (!isCurrent()) return;
 
       const payload = response.data?.data || [];
       setLoadError('');
+      setProductsCompanyId(targetCompanyId);
       // Belt and braces: the server already scopes by companyId, but never let
       // a stale/mismatched row from another company render here.
       setProducts(
@@ -105,19 +110,22 @@ const ProductsServicesScreen: React.FC<Props> = ({ navigation }) => {
         })
       );
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('Error fetching products:', error);
       setProducts([]);
       setLoadError('Failed to load products. Pull back and try again.');
+    } finally {
+      if (isCurrent()) setIsLoading(false);
     }
   };
 
   const filteredProducts = useMemo(() => {
     const q = (searchQuery || '').trim().toLowerCase();
-    const list = products || [];
+    const list = productsCompanyId === selectedCompany?._id ? products || [] : [];
     if (!q) return list;
     return list.filter((p) =>
       (p?.name || '').toLowerCase().includes(q) || (p?.description || '').toLowerCase().includes(q));
-  }, [products, searchQuery]);
+  }, [products, searchQuery, productsCompanyId, selectedCompany?._id]);
 
   const handleDeleteProduct = (product: Product) => {
     Alert.alert(
@@ -249,6 +257,7 @@ const ProductsServicesScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   return (
+    <>
     <BrandFrame tone="business" footer={<BusinessTabBar active="products" onPress={(key) => navigation.navigate(BUSINESS_TAB_ROUTES[key] as any)} />}>
       <FlatList
         data={isLoading ? [] : filteredProducts}
@@ -267,12 +276,15 @@ const ProductsServicesScreen: React.FC<Props> = ({ navigation }) => {
             <ProductCard
               product={item}
               onOpen={() => navigation.navigate('EditProduct', { productId: item?._id })}
+              onPhoto={() => setAlbumAt(index)}
               onDelete={() => handleDeleteProduct(item)}
             />
           </FadeInUp>
         )}
       />
     </BrandFrame>
+    <CatalogueAlbum items={filteredProducts} startIndex={albumAt} tone="business" onClose={() => setAlbumAt(null)} />
+    </>
   );
 };
 
@@ -281,32 +293,34 @@ function ItemGap() {
 }
 
 /** Stock level → the chip's colours (the Stock screen's rule). */
-function stockTone(stock: number, min: number) {
+function stockTone(stock: number, min: number, PALETTE: AppTheme['palette']) {
   if (stock <= 0) return { fg: PALETTE.redDark, bg: PALETTE.redSoft, icon: 'remove-shopping-cart', label: 'Out of stock' };
   if (min > 0 && stock <= min) return { fg: PALETTE.amberDark, bg: PALETTE.amberSoft, icon: 'trending-down', label: `${stock} left` };
   return { fg: PALETTE.greenDark, bg: PALETTE.greenSoft, icon: 'layers', label: `${stock} in stock` };
 }
 
 /** One catalogue line: photo, name + category, status, then price and stock chips. */
-function ProductCard({ product, onOpen, onDelete }: { product: Product; onOpen: () => void; onDelete: () => void }) {
+function ProductCard({ product, onOpen, onDelete, onPhoto }: { product: Product; onOpen: () => void; onDelete: () => void; onPhoto: () => void }) {
   const { palette: PALETTE, type: TYPE, premiumTone } = useAppTheme();
-  const styles = useLegacyAppearance(legacyAppearance_styles);
+  const styles = useThemeStyles(makeStyles);
   const p = premiumTone('business');
   const hidden = (product as any)?.isActive === false;
   const img = product?.imageUrl ? resolveMediaUrl(product.imageUrl) : '';
   const stock = Number(product?.stock || 0);
-  const st = stockTone(stock, Number((product as any)?.minStock || 0));
+  const st = stockTone(stock, Number((product as any)?.minStock || 0), PALETTE);
   return (
     <LiftCard tone="business" style={styles.productCard}>
       <View style={styles.productTop}>
+        <PressableScale onPress={onPhoto} accessibilityRole="button" accessibilityLabel={`View photos of ${product?.name || 'product'}`}>
+          {img ? (
+            <FitImage uri={img} style={styles.thumb} />
+          ) : (
+            <LinearGradient colors={[PALETTE.violetSoft, PALETTE.violetTint]} style={[styles.thumb, styles.thumbEmpty]}>
+              <Icon name="inventory-2" size={26} color={p.accent} />
+            </LinearGradient>
+          )}
+        </PressableScale>
         <PressableScale onPress={onOpen} style={styles.productOpen} contentStyle={styles.productTop} accessibilityRole="button" accessibilityLabel={`Edit ${product?.name || 'product'}`}>
-        {img ? (
-          <FitImage uri={img} style={styles.thumb} />
-        ) : (
-          <LinearGradient colors={[PALETTE.violetSoft, PALETTE.violetTint]} style={[styles.thumb, styles.thumbEmpty]}>
-            <Icon name="inventory-2" size={26} color={p.accent} />
-          </LinearGradient>
-        )}
         <View style={styles.productText}>
           <Text style={styles.productName} numberOfLines={2} maxFontSizeMultiplier={1.3}>{product?.name || 'Untitled product'}</Text>
           <Text style={TYPE.caption} numberOfLines={1} maxFontSizeMultiplier={1.3}>
@@ -321,7 +335,7 @@ function ProductCard({ product, onOpen, onDelete }: { product: Product; onOpen: 
       </View>
 
       {product?.description ? (
-        <Text style={styles.productDesc} numberOfLines={2} maxFontSizeMultiplier={1.3}>{product.description}</Text>
+        <Text style={styles.productDesc} numberOfLines={3} maxFontSizeMultiplier={1.3}>{product.description}</Text>
       ) : null}
 
       <View style={styles.productFoot}>
@@ -337,7 +351,7 @@ function ProductCard({ product, onOpen, onDelete }: { product: Product; onOpen: 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = ({ palette: PALETTE, type: TYPE }: AppTheme) => StyleSheet.create({
   gutter: { marginHorizontal: SPACE.lg },
   listContent: { paddingBottom: SPACE.xxl },
   overlap: { marginTop: -PREMIUM_OVERLAP },
@@ -354,7 +368,7 @@ const styles = StyleSheet.create({
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   productText: { flex: 1, minWidth: 0, marginLeft: SPACE.md, gap: SPACE.xxs },
   productName: { ...TYPE.subheading },
-  deleteBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FEF2F2', marginLeft: SPACE.sm },
+  deleteBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: PALETTE.dangerSoft, marginLeft: SPACE.sm },
   productDesc: { ...TYPE.body, marginTop: SPACE.md },
   productFoot: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md, paddingTop: SPACE.md, borderTopWidth: 1, borderTopColor: PALETTE.divider },
   priceChip: { paddingHorizontal: SPACE.md, paddingVertical: 6, borderRadius: 999, maxWidth: '60%' },
@@ -369,6 +383,3 @@ const styles = StyleSheet.create({
 });
 
 export default ProductsServicesScreen;
-
-// Theme-only adapters retain the remote styles and behavior.
-const legacyAppearance_styles = styles;

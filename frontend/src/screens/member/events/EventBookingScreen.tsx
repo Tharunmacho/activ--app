@@ -83,15 +83,18 @@ function TicketAction({ icon, label, onPress }: { icon: string; label: string; o
 }
 
 /** The confirmation, drawn as a real ticket: gradient stub, perforation, details, torn foot. */
-function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; event: any; fallbackEmail: string; onPay: () => void; onRebook: () => void; open: (url: string) => void }) {
+function Ticket({ b, event, onPay, onRebook, open }: { b: any; event: any; onPay: () => void; onRebook: () => void; open: (url: string) => void }) {
   const styles = useLegacyAppearance(legacyAppearance_styles);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
   const now = useEventClock();
   const { status, payment: payStatus, payable, settled, needsReview, headline, paymentLabel, expired } = bookingState(b, now);
+  const mode = b?.mode ?? event?.mode;
+  const online = String(mode || '') === 'online';
   const copy = needsReview
     ? 'Your payment has been received, but your seats are not confirmed. Contact the organiser with this booking reference so they can review it. Please do not pay again.'
     : settled
-    ? 'Your seats are confirmed. Keep your booking reference and show your entry pass at the venue.'
+    ? online ? 'Your seats are confirmed. Keep your booking reference and use the online event details below.'
+      : 'Your seats are confirmed. Keep your booking reference and show your entry pass at the venue.'
     : status === 'cancelled' ? 'This booking was cancelled. Contact the organiser if you have a question.'
       : status === 'waitlist' ? 'The event is full. No seat is held and no payment is due. The organiser will contact you if places become available.'
         : payable ? 'Complete the payment before the hold expires to confirm your seats.'
@@ -100,8 +103,6 @@ function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; ev
   const closed = bookingClosed({ ...event, endAt: b?.eventEndAt || event?.endAt, archivedAt: b?.eventArchived ? true : event?.archivedAt }, now);
   const passes = asArray<any>(b?.passes).filter(pass => /^https?:\/\//i.test(String(pass?.url || '')));
   const people = asArray<any>(b?.participants);
-  const mode = b?.mode ?? event?.mode;
-  const online = String(mode || '') === 'online';
   const merged = {
     id: event?.id, slug: event?.slug,
     title: b?.eventTitle || event?.title,
@@ -112,7 +113,6 @@ function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; ev
     venueAddress: event?.venueAddress,
     venueMapUrl: b?.eventMapUrl || event?.venueMapUrl,
     mode,
-    onlinePlatform: b?.onlinePlatform ?? event?.onlinePlatform,
   };
   const shareContent = eventShareContent(event);
   const pageUrl = publicShareUrl(shareContent.path);
@@ -153,7 +153,7 @@ function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; ev
       </View>
 
       <View style={styles.tBody}>
-        <Text style={styles.tEvent} numberOfLines={3}>{merged.title || 'Event'}</Text>
+        <Text style={styles.tEvent}>{merged.title || 'Event'}</Text>
         <View style={styles.tFacts}>
           <View style={styles.tFact}>
             <Icon name="event" size={16} color={PALETTE.blue} />
@@ -161,7 +161,7 @@ function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; ev
           </View>
           <View style={styles.tFact}>
             <Icon name={online ? 'videocam' : 'place'} size={16} color={PALETTE.blue} />
-            <Text style={styles.tFactText}>{online ? (merged.onlinePlatform || 'Online') : (merged.venue || 'Venue to be announced')}</Text>
+            <Text style={styles.tFactText}>{online ? 'Online' : (merged.venue || 'Venue to be announced')}</Text>
           </View>
         </View>
 
@@ -173,14 +173,14 @@ function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; ev
             <Text style={styles.onlineHead}>YOUR ONLINE EVENT</Text>
             {b?.onlineUrl ? (
               <>
-                <Text style={styles.small}>{merged.onlinePlatform ? `This event runs on ${merged.onlinePlatform}.` : 'This event is online.'}</Text>
+                <Text style={styles.small}>This event is online.</Text>
                 <GradientButton label={onlineRegistrationLink(b.onlineUrl) ? 'Complete platform registration' : 'Join online event'} icon="videocam" onPress={() => open(String(b.onlineUrl))} style={{ marginTop: SPACE.sm }} />
                 <Text style={[styles.small, { marginTop: SPACE.sm }]} selectable numberOfLines={2}>{b.onlineUrl}</Text>
                 <Text style={styles.small}>{onlineRegistrationLink(b.onlineUrl) ? 'Complete the platform form and follow its instructions to receive your personal joining link.' : 'Open this link at the event start time. Please keep it private.'}</Text>
               </>
             ) : (
               <Text style={styles.small}>
-                {merged.onlinePlatform ? `This event runs on ${merged.onlinePlatform}. ` : 'This event is online. '}
+                This event is online.{' '}
                 The organiser has not added the joining details yet. Check this booking again or contact the event team.
               </Text>
             )}
@@ -205,7 +205,7 @@ function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; ev
               <Text style={styles.link} accessibilityRole="button" onPress={() => Share.share({ message: String(pass.url), title: 'ACTIV event pass' }).catch(() => null)}>Share entry pass</Text>
             </View>
           </View>
-        )) : <Text style={[styles.small, { marginTop: SPACE.md }]}>Your signed entry pass is available in your confirmation email. You can also quote your booking reference to event staff.</Text>) : null}
+        )) : <Text style={[styles.small, { marginTop: SPACE.md }]}>Your entry pass is not available here yet. Refresh your booking or contact the organiser with your booking reference.</Text>) : null}
         {settled && b?.whatsappChannelUrl ? <GradientButton label="Join the event WhatsApp group or channel" icon="chat" onPress={() => open(String(b.whatsappChannelUrl))} style={{ marginTop: SPACE.md }} /> : null}
         {settled ? asArray<any>(b?.attachments).map((file, index) => <GradientButton key={file.id || index} label={'Download ' + (file.title || file.name || 'event document ' + (index + 1))} icon="download" variant="outline" onPress={() => openPublicAttachment(resolveMediaUrl(file.url || file.fileUrl))} style={{ marginTop: SPACE.sm }} />) : null}
 
@@ -230,8 +230,9 @@ function Ticket({ b, event, fallbackEmail, onPay, onRebook, open }: { b: any; ev
               <View key={`${p?.email || p?.phone || ''}-${i}`} style={styles.personRow}>
                 <GradientAvatar name={p?.name || `Participant ${i + 1}`} size={34} />
                 <View style={styles.flexMin}>
-                  <Text style={styles.person} numberOfLines={1}>{p?.name || `Participant ${i + 1}`}</Text>
-                  {p?.email || p?.phone ? <Text style={styles.small} numberOfLines={1}>{[p?.email, p?.phone].filter(Boolean).join(' · ')}</Text> : null}
+                  <Text style={styles.person}>{p?.name || `Participant ${i + 1}`}</Text>
+                  {!!p?.email && <Text style={styles.small} selectable>{p.email}</Text>}
+                  {!!p?.phone && <Text style={styles.small} selectable>{p.phone}</Text>}
                 </View>
               </View>
             ))}
@@ -559,7 +560,6 @@ const EventBookingScreen = ({ navigation, route }: any) => {
                 open={open}
                 b={booking}
                 event={event}
-                fallbackEmail={me.email}
                 onPay={() => pay(booking)}
                 onRebook={rebook}
               />
@@ -760,7 +760,7 @@ const styles = StyleSheet.create({
   qrRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, marginTop: SPACE.lg, padding: SPACE.md, borderRadius: 16, backgroundColor: PALETTE.blueTint, borderWidth: 1, borderColor: '#C7DAFB' },
   qrFrame: { padding: 4, borderRadius: 12, backgroundColor: PALETTE.white },
   qrTitle: { ...TYPE.subheading, fontWeight: '700', color: BRAND.navyDeep },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  personRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm },
   person: { ...TYPE.bodyStrong },
 });
 

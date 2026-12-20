@@ -1,5 +1,6 @@
-import { useAppTheme } from '../../../ui/AppTheme';
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
+import { AppearancePicker } from '../../../ui/AppearancePicker';
+import { AppTheme, useAppTheme, useThemeStyles } from '../../../ui/AppTheme';
 import React, { useEffect, useRef } from 'react';
 import {
   View,
@@ -18,10 +19,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { resolveMediaUrl } from '../../../config/api.config';
 import { useAuthStore } from '../../../stores/exampleStore';
-import {
-  PALETTE, SPACE, TYPE, SIZE, BRAND,
-  BrandBackdrop, GradientAvatar, GlassIconButton, PressableScale, premiumTone, prefersReducedMotion,
-} from '../../../ui';
+import { SPACE, SIZE, BrandBackdrop, GradientAvatar, GlassIconButton, PressableScale, premiumTone, prefersReducedMotion } from '../../../ui';
 import { signOutAdmin, useTierMenu } from '../shared/TierMenu';
 import { useSuperAdminData } from './context/SuperAdminContext';
 import { SUPER_MENU_SECTIONS } from './SuperMenuScreen';
@@ -55,9 +53,10 @@ export function SuperMenuDrawer({ rootNavigation }: { rootNavigation: any }) {
 }
 
 function DrawerPanel({ rootNavigation }: { rootNavigation: any }) {
+  const makeStyles = useLegacyAppearance(legacyAppearance_makeStyles);
   const ADMIN = useLegacyAppearance(legacyAppearance_ADMIN);
   const { palette: PALETTE } = useAppTheme();
-  const s = useLegacyAppearance(legacyAppearance_s);
+  const s = useThemeStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { close, active } = useTierMenu();
   const { logout } = useAuthStore();
@@ -162,14 +161,14 @@ function DrawerPanel({ rootNavigation }: { rootNavigation: any }) {
                       </LinearGradient>
                     ) : (
                       <View style={[s.itemIcon, s.itemIconOff]}>
-                        <Icon name={item.icon} size={20} color={PALETTE.indigo} />
+                        <Icon name={item.icon} size={20} color={PALETTE.indigoDark} />
                       </View>
                     )}
                     <View style={s.itemText}>
-                      <Text style={[s.itemLabel, on && { color: PALETTE.indigo }]}>{item.label}</Text>
+                      <Text style={[s.itemLabel, on && { color: PALETTE.indigoDark }]}>{item.label}</Text>
                       <Text style={s.itemHint} numberOfLines={1}>{item.hint}</Text>
                     </View>
-                    <Icon name="chevron-right" size={20} color={on ? PALETTE.indigo : PALETTE.textFaint} />
+                    <Icon name="chevron-right" size={20} color={on ? PALETTE.indigoDark : PALETTE.textFaint} />
                   </PressableScale>
                 );
               })}
@@ -177,12 +176,15 @@ function DrawerPanel({ rootNavigation }: { rootNavigation: any }) {
           ))}
 
           <View style={s.rule} />
+          <Text style={s.section}>Appearance</Text>
+          <AppearancePicker tone="admin" />
+          <View style={s.rule} />
           <PressableScale onPress={confirmSignOut} scaleTo={0.98} contentStyle={s.item} accessibilityRole="button" accessibilityLabel="Sign out">
             <View style={[s.itemIcon, { backgroundColor: PALETTE.redSoft }]}>
               <Icon name="logout" size={20} color={PALETTE.red} />
             </View>
             <View style={s.itemText}>
-              <Text style={[s.itemLabel, { color: PALETTE.red }]}>Sign out</Text>
+              <Text style={[s.itemLabel, { color: PALETTE.dangerText }]}>Sign out</Text>
               <Text style={s.itemHint} numberOfLines={1}>End the Super Admin session on this phone</Text>
             </View>
           </PressableScale>
@@ -192,7 +194,7 @@ function DrawerPanel({ rootNavigation }: { rootNavigation: any }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = ({ palette: PALETTE, type: TYPE, brand: BRAND }: AppTheme) => StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,10,40,0.55)' },
   drawer: {
     position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: PALETTE.canvasAdmin,
@@ -212,7 +214,7 @@ const s = StyleSheet.create({
   section: { ...TYPE.eyebrow, color: PALETTE.textFaint, marginHorizontal: SPACE.sm, marginTop: SPACE.md, marginBottom: SPACE.sm },
   item: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.md, borderRadius: 18, marginBottom: SPACE.xs, minHeight: SIZE.row + SPACE.xs },
   itemOn: {
-    backgroundColor: PALETTE.white, borderWidth: 1, borderColor: 'rgba(84,64,212,0.16)',
+    backgroundColor: PALETTE.card, borderWidth: 1, borderColor: 'rgba(84,64,212,0.16)',
     shadowColor: BRAND.indigoDeep, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 2,
   },
   itemIcon: { width: SIZE.iconChip + 2, height: SIZE.iconChip + 2, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -223,6 +225,6 @@ const s = StyleSheet.create({
   rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: PALETTE.divider, marginVertical: SPACE.md, marginHorizontal: SPACE.sm },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
+const legacyAppearance_makeStyles = makeStyles;
 const legacyAppearance_ADMIN = ADMIN;
-const legacyAppearance_s = s;

@@ -5,7 +5,7 @@ import { View, Text, StyleSheet, Alert, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   Skeleton, PALETTE, SPACE, TYPE, SIZE,
-  PremiumScreen, PREMIUM_OVERLAP, PremiumCard, GradientIconChip, GradientAvatar, GradientButton, GlassIconButton,
+  PremiumScreen, PremiumCard, GradientIconChip, GradientAvatar, GradientButton, GlassIconButton,
   BrandLogo, FadeInUp, PressableScale, BRAND, PREMIUM_TYPE, ChipTone,
 } from '../../ui';
 import { resolveMediaUrl } from '../../config/api.config';
@@ -49,7 +49,7 @@ function MenuGroup({ title, items, paid, delay }: { title: string; items: Item[]
   if (!shown.length) return null;
   return (
     <FadeInUp delay={delay} style={styles.group}>
-      <Text style={styles.groupTitle}>{title}</Text>
+      <Text style={styles.groupTitle} accessibilityRole="header">{title}</Text>
       <PremiumCard padded={false}>
         {shown.map((i, idx) => {
           const paidLock = !!i.paidOnly && !paid;
@@ -65,8 +65,8 @@ function MenuGroup({ title, items, paid, delay }: { title: string; items: Item[]
             >
               <GradientIconChip icon={locked ? 'lock-outline' : i.icon} tone={locked ? 'slate' : i.tone} size={40} />
               <View style={styles.rowText}>
-                <Text style={[styles.rowTitle, locked && { color: PALETTE.textSoft }]} numberOfLines={1}>{i.label}</Text>
-                <Text style={styles.rowSub} numberOfLines={1}>
+                <Text style={[styles.rowTitle, locked && { color: PALETTE.textSoft }]}>{i.label}</Text>
+                <Text style={styles.rowSub}>
                   {paidLock ? 'Complete your membership' : i.lockedBy ? `${i.lockedBy} to unlock` : i.sub}
                 </Text>
               </View>
@@ -171,8 +171,8 @@ const MemberMenuScreen = ({ navigation }: any) => {
         <GradientAvatar name={name} uri={photo || undefined} size={64} status={paid ? 'verified' : 'pending'} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.eyebrow} numberOfLines={1} maxFontSizeMultiplier={1.2}>{paid ? 'Active member' : 'Membership pending'}</Text>
-          <Text style={styles.name} numberOfLines={2} maxFontSizeMultiplier={1.25}>{name}</Text>
-          <Text style={styles.sub} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+          <Text style={styles.name} maxFontSizeMultiplier={1.25}>{name}</Text>
+          <Text style={styles.sub} maxFontSizeMultiplier={1.2}>
             {paid ? `Member ID ${profile?.membershipNumber || '—'}` : 'Complete your membership to unlock everything'}
           </Text>
         </View>
@@ -194,7 +194,6 @@ const MemberMenuScreen = ({ navigation }: any) => {
 
   return (
     <PremiumScreen header={header} waveHeight={56}>
-      <View style={styles.overlap} />
       {loading && !profile ? (
         <View style={styles.group}>
           {[0, 1, 2].map((i) => <Skeleton key={i} width="100%" height={150} radius={22} style={{ marginBottom: SPACE.lg }} />)}
@@ -229,10 +228,9 @@ const styles = StyleSheet.create({
   sub: { ...TYPE.caption, color: BRAND.onBrandSoft, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
   cta: { marginTop: SPACE.lg },
-  // The first group lifts over the waves; the groups keep their own top margin.
-  overlap: { marginTop: -PREMIUM_OVERLAP - SPACE.lg },
+  // Plain section headings stay below the waves; only surfaced cards overlap.
   group: { marginTop: SPACE.lg, paddingHorizontal: SPACE.lg },
-  groupTitle: { ...TYPE.eyebrow, marginBottom: SPACE.sm, marginLeft: SPACE.xs },
+  groupTitle: { ...TYPE.eyebrow, fontSize: 13, lineHeight: 18, fontWeight: '800', color: PALETTE.blueDeep, marginBottom: SPACE.sm, marginLeft: SPACE.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, minHeight: SIZE.row + 8 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: PALETTE.divider },
   rowText: { flex: 1, minWidth: 0 },
@@ -244,6 +242,6 @@ const styles = StyleSheet.create({
 
 export default MemberMenuScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_styles = styles;
 const legacyAppearance_PALETTE = PALETTE;

@@ -11,13 +11,13 @@ type Props = {
   mode: 'audience' | 'selected'; onMode: (mode: 'audience' | 'selected') => void;
   memberIds: string[]; onMembers: (ids: string[]) => void;
   variables: UpdateVariable[]; onVariables: (variables: UpdateVariable[]) => void;
-  onInsert: (token: string) => void; onKnownMembers: (members: UpdateMember[]) => void; disabled?: boolean;
+  onInsert: (token: string) => void; insertTarget?: string; onKnownMembers: (members: UpdateMember[]) => void; disabled?: boolean;
 };
 const label = (member: UpdateMember) => `${member.fullName || 'ACTIVian'} · ${member.membershipNumber || member.email || member.id}`;
 const message = (error: any) => error?.response ? errorText(error) : error?.message || 'Please try again.';
 const variableKey = (value: string) => value.trim().toLowerCase();
 
-export default function UpdatePersonalizationEditor({ mode, onMode, memberIds, onMembers, variables, onVariables, onInsert, onKnownMembers, disabled }: Props) {
+export default function UpdatePersonalizationEditor({ mode, onMode, memberIds, onMembers, variables, onVariables, onInsert, insertTarget = 'Message', onKnownMembers, disabled }: Props) {
   const s = useLegacyAppearance(legacyAppearance_s);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
   const [search, setSearch] = useState('');
@@ -118,7 +118,8 @@ export default function UpdatePersonalizationEditor({ mode, onMode, memberIds, o
       options={options.map(row => row.label)} disabled={disabled || !options.length}
       onChange={value => { setKey(options.find(row => row.label === value)?.key || 'name'); setOverrideId(''); }} />
     <Text style={s.hint}>{`{${key}}`}{definition?.detail ? ` · ${definition.detail}` : ''}</Text>
-    <ConsoleButton kind="soft" icon="add-comment" label={`Insert {${key}} into message`} disabled={disabled} onPress={() => onInsert(`{${key}}`)} />
+    <Text style={s.hint}>{'{title}'} means a salutation such as Mr, Ms or Dr. Enter a general or individual value; it is not inferred from a member’s name. Fee also needs a value you enter.</Text>
+    <ConsoleButton kind="soft" icon="add-comment" label={`Insert {${key}} into ${insertTarget.toLowerCase()}`} disabled={disabled} onPress={() => onInsert(`{${key}}`)} />
     <PremiumInput tone="admin" label={`General value for {${key}}`} value={selected?.defaultValue || ''} onChangeText={defaultValue => updateVariable({ defaultValue })}
       editable={!disabled} maxLength={1000} placeholder={key === 'name' ? 'ACTIVian' : 'Value when member information is unavailable'} inputStyle={s.input} />
     <Text style={s.hint}>Use a meaningful general value, such as “your organisation”. Missing values remain blank; dates, titles and fees are never guessed.</Text>
@@ -193,6 +194,6 @@ const s = StyleSheet.create({
   body: { fontSize: 18, lineHeight: 27, color: PALETTE.textSoft },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;

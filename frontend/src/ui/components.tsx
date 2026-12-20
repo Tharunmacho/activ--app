@@ -134,9 +134,9 @@ export function AppHeader({
     <View style={[s.header, border && s.headerBorder, style]}>
       {lead}
       <View style={[s.headerText, !lead && { marginLeft: 0 }]}>
-        {eyebrow ? <Text style={[s.headerEyebrow, { color: t.accentDark }]} numberOfLines={1} maxFontSizeMultiplier={CAP}>{eyebrow}</Text> : null}
-        <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header" maxFontSizeMultiplier={CAP}>{String(title ?? '')}</Text>
-        {subtitle ? <Text style={s.headerSub} numberOfLines={1} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
+        {eyebrow ? <Text style={[s.headerEyebrow, { color: t.accentDark }]} maxFontSizeMultiplier={CAP}>{eyebrow}</Text> : null}
+        <Text style={s.headerTitle} accessibilityRole="header" maxFontSizeMultiplier={CAP}>{String(title ?? '')}</Text>
+        {subtitle ? <Text style={s.headerSub} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
       </View>
       {right ? <View style={s.headerRight}>{right}</View> : null}
     </View>
@@ -254,9 +254,9 @@ export function SectionTitle({ title, action, onAction, style, subtitle, tone = 
   const t = toneOf(tone);
   return (
     <View style={[s.sectionRow, style]}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.sectionTitle} numberOfLines={1} accessibilityRole="header">{title}</Text>
-        {subtitle ? <Text style={s.sectionSub} numberOfLines={2}>{subtitle}</Text> : null}
+      <View style={s.sectionText}>
+        <Text style={s.sectionTitle} accessibilityRole="header">{title}</Text>
+        {subtitle ? <Text style={s.sectionSub}>{subtitle}</Text> : null}
       </View>
       {action && onAction ? (
         <TouchableOpacity onPress={onAction} hitSlop={HIT} style={s.sectionActionBtn} accessibilityRole="button" accessibilityLabel={action}>
@@ -935,11 +935,12 @@ const makeStyles = ({ palette: PALETTE, type: TYPE }: AppTheme) => StyleSheet.cr
   cardTinted: { backgroundColor: PALETTE.blueTint, borderColor: PALETTE.blueSoft },
   cardPressed: { opacity: 0.92, transform: [{ scale: 0.985 }] },
 
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: SPACE.lg, marginTop: SPACE.xl, marginBottom: SPACE.md, minHeight: 24 },
-  sectionTitle: { ...TYPE.heading },
+  sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', rowGap: SPACE.sm, marginHorizontal: SPACE.lg, marginTop: SPACE.xl, marginBottom: SPACE.md, minHeight: 24 },
+  sectionText: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 },
+  sectionTitle: { ...TYPE.heading, fontWeight: '800' },
   sectionSub: { ...TYPE.caption, marginTop: 2 },
-  sectionActionBtn: { flexDirection: 'row', alignItems: 'center', marginLeft: SPACE.md, minHeight: 32 },
-  sectionAction: { fontWeight: '600', fontSize: 13 },
+  sectionActionBtn: { flexDirection: 'row', alignItems: 'center', marginLeft: SPACE.md, minHeight: 32, maxWidth: '100%' },
+  sectionAction: { fontWeight: '600', fontSize: 13, flexShrink: 1 },
 
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'stretch', paddingHorizontal: SPACE.lg },
   statCell: { marginBottom: SPACE.md },

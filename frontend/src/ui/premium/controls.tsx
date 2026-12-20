@@ -334,19 +334,21 @@ export function PortalSwitchCard({
 }
 
 /** Round translucent button for the brand header (back, close). */
-export function GlassIconButton({ icon, onPress, accessibilityLabel, style }: {
-  icon: string; onPress: () => void; accessibilityLabel: string; style?: StyleProp<ViewStyle>;
+export function GlassIconButton({ icon, onPress, accessibilityLabel, style, disabled = false }: {
+  icon: string; onPress: () => void; accessibilityLabel: string; style?: StyleProp<ViewStyle>; disabled?: boolean;
 }) {
   const { palette: PALETTE } = useAppTheme();
   const s = useThemeStyles(makeStyles);
   return (
     <PressableScale
       onPress={onPress}
-      style={style}
+      style={[disabled && { opacity: 0.65 }, style]}
+      disabled={disabled}
       scaleTo={0.92}
       contentStyle={s.glassIcon}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
       hitSlop={6}
     >
       <Icon name={icon} size={22} color={PALETTE.white} />
@@ -403,7 +405,7 @@ export function PremiumHeading({ eyebrow, title, subtitle, size = 'lg', align = 
   return (
     <View style={style}>
       {eyebrow ? (
-        <Text style={[s.eyebrow, { textAlign }]} numberOfLines={1} maxFontSizeMultiplier={CAP}>{eyebrow}</Text>
+        <Text style={[s.eyebrow, { textAlign }]} maxFontSizeMultiplier={CAP}>{eyebrow}</Text>
       ) : null}
       <Text
         style={[size === 'md' ? PREMIUM_TYPE.heroMd : PREMIUM_TYPE.hero, s.heroText, { textAlign }]}

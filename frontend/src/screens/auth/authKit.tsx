@@ -290,9 +290,8 @@ export function StatusPanel({ icon, kind = 'info', title, children, actions }: {
   );
 }
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_k = k;
 const legacyAppearance_PALETTE = PALETTE;
 
-// Theme-only adapters retain the remote styles and behavior.
 const sharedAppearance_a = a;

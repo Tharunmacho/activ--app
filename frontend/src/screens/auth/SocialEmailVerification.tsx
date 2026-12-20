@@ -59,5 +59,5 @@ const s = StyleSheet.create({
   sent: { ...TYPE.body, color: PALETTE.greenDark }, error: { ...TYPE.body, color: PALETTE.redDark },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;

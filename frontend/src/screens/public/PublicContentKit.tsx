@@ -1,6 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
 import { ContentImage } from '../../ui/ContentImage';
 import { PhotoViewer } from '../../ui/PhotoViewer';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -16,8 +16,8 @@ import { PublicShareButton } from '../../components/PublicShareButton';
 
 export const contentText = publicPlainText;
 
-export function ContentLayout({ navigation, title, subtitle, art = 'news', resource, children, readingPanel = true, sharePath }: {
-  navigation: any; title: string; subtitle?: string; art?: string; readingPanel?: boolean; sharePath?: string;
+export function ContentLayout({ navigation, title, subtitle, art = 'news', resource, children, readingPanel = true, overlap = readingPanel, sharePath }: {
+  navigation: any; title: string; subtitle?: string; art?: string; readingPanel?: boolean; overlap?: boolean; sharePath?: string;
   resource: { loading: boolean; refreshing: boolean; error: string; reload: () => any; data: any }; children?: React.ReactNode;
 }) {
   const contentStyles = useLegacyAppearance(legacyAppearance_contentStyles);
@@ -25,12 +25,12 @@ export function ContentLayout({ navigation, title, subtitle, art = 'news', resou
   return <PremiumPage safeBottom refreshing={resource.refreshing} onRefresh={resource.reload} header={
     <View style={contentStyles.headerInner}><PremiumPageHeader title={contentText(title)} subtitle={contentText(subtitle)} eyebrow={'ACTIV / ' + section.toUpperCase()}
       onBack={() => navigation.canGoBack?.() === false ? navigation.navigate('PublicExplore') : navigation.goBack()}
-      right={<View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {!!sharePath && !!resource.data && <PublicShareButton path={sharePath} title={contentText(title)} compact />}
+      right={<>
+        {!!sharePath && !!resource.data && <PublicShareButton path={sharePath} title={contentText(title)} compact appearance="glass" />}
         <GlassIconButton icon="refresh" accessibilityLabel="Refresh content" onPress={resource.reload} />
-      </View>} /></View>
+      </>} /></View>
   }>
-    <View style={[contentStyles.content, !readingPanel && contentStyles.listContent]}>
+    <View style={[contentStyles.content, !overlap && contentStyles.listContent]}>
       {resource.loading && !resource.data ? <CardSkeletons rows={2} variant="media" /> : <>
         {!!resource.error && <SurfaceCard><StateView compact kind="error" title="Content unavailable" message={resource.error} onAction={resource.reload} /></SurfaceCard>}
         {resource.data && (readingPanel ? <SurfaceCard padded={false} style={contentStyles.readingCard}><View style={contentStyles.readingContent}>{children}</View></SurfaceCard> : children)}
@@ -41,11 +41,11 @@ export function ContentLayout({ navigation, title, subtitle, art = 'news', resou
 }
 export function Heading({ children }: { children: React.ReactNode }) {
   const contentStyles = useLegacyAppearance(legacyAppearance_contentStyles); return <Text accessibilityRole="header" style={contentStyles.heading}>{typeof children === 'string' ? contentText(children) : children}</Text>; }
-export function Body({ value, navigation }: { value: any; navigation?: any }) {
+export function Body({ value, navigation, style }: { value: any; navigation?: any; style?: StyleProp<TextStyle> }) {
   const contentStyles = useLegacyAppearance(legacyAppearance_contentStyles);
   return <>{publicTextBlocks(value).map((block, index) => {
     const text = <Text selectable accessibilityRole={block.kind === 'heading' ? 'header' : undefined}
-      style={[contentStyles.body, block.kind === 'heading' && contentStyles.richHeading, block.kind === 'quote' && contentStyles.quote, block.kind === 'code' && contentStyles.code]}>
+      style={[contentStyles.body, style, block.kind === 'heading' && contentStyles.richHeading, block.kind === 'quote' && contentStyles.quote, block.kind === 'code' && contentStyles.code]}>
       {block.spans.map((span, i) => {
         const link = navigation && span.href && /^(\/[^/]|https?:\/\/|mailto:|tel:)/i.test(span.href);
         return span.bold || span.italic || span.underline || span.fontSize || span.code || link ? <Text key={i}
@@ -70,7 +70,7 @@ export function ActionLink({ navigation, href, label, download = false, filename
     {file && <Text style={contentStyles.linkHint}>{fileHint}</Text>}
   </PressableScale>;
 }
-export function Photo({ url, alt = 'ACTIV photo', caption, document = false, closeLabel = 'Close photo' }: { url?: string; alt?: string; caption?: string; document?: boolean; closeLabel?: string }) {
+export function Photo({ url, alt = 'ACTIV photo', caption, document = false, closeLabel = 'Close photo', edgeToEdge = false }: { url?: string; alt?: string; caption?: string; document?: boolean; closeLabel?: string; edgeToEdge?: boolean }) {
   const contentStyles = useLegacyAppearance(legacyAppearance_contentStyles);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
   const BRAND = useLegacyAppearance(legacyAppearance_BRAND);
@@ -85,7 +85,7 @@ export function Photo({ url, alt = 'ACTIV photo', caption, document = false, clo
   }, [uri, attempt, status]);
   if (!uri) return null;
   return <>
-    <View style={contentStyles.photo}>
+    <View style={[contentStyles.photo, edgeToEdge && contentStyles.coverPhoto]}>
       {status === 'error' ? <View style={contentStyles.imageError}>
         <Icon name="image-not-supported" size={24} color={PALETTE.textMuted} />
         <View style={contentStyles.flex}><Text style={contentStyles.errorTitle}>Image couldn’t load</Text><Text style={contentStyles.meta}>Check your connection and try again.</Text></View>
@@ -135,7 +135,7 @@ export function ExtraFields({ fields, navigation }: { fields: any[]; navigation:
 }
 export const contentStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: PALETTE.canvas }, flex: { flex: 1, minWidth: 0 },
-  headerInner: { width: '100%', maxWidth: 720, alignSelf: 'center' },
+  headerInner: { width: '100%', maxWidth: 760 - SPACE.lg * 2, alignSelf: 'center' },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: SPACE.lg, marginTop: -PREMIUM_OVERLAP, gap: SPACE.md }, section: { marginBottom: SPACE.sm },
   listContent: { marginTop: 0 },
   readingCard: { borderRadius: 24 }, readingContent: { padding: SPACE.lg, gap: SPACE.md },
@@ -148,6 +148,7 @@ export const contentStyles = StyleSheet.create({
   listRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' }, listMarker: { minWidth: 18, color: BRAND.blue900, fontSize: 16, lineHeight: 26, fontWeight: '600' },
   meta: { color: PALETTE.textMuted, fontSize: 14, lineHeight: 21 }, title: { color: BRAND.navyDeep, fontSize: 20, lineHeight: 28, fontWeight: '700' },
   photo: { marginBottom: 8, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#E0E6EF', backgroundColor: '#EDF2F8' },
+  coverPhoto: { marginBottom: 0, borderRadius: 0, borderWidth: 0 },
   photoCaption: { color: PALETTE.textSoft, fontSize: 14, lineHeight: 21, padding: 12, backgroundColor: '#fff' },
   imageLoading: { ...StyleSheet.absoluteFillObject, gap: 10, alignItems: 'center', justifyContent: 'center' },
   imageError: { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F0F4FA' },
@@ -158,7 +159,7 @@ export const contentStyles = StyleSheet.create({
   input: { backgroundColor: PALETTE.white, borderWidth: 1, borderColor: PALETTE.border, borderRadius: 14, minHeight: 48, paddingHorizontal: 14, color: PALETTE.text, fontSize: 16, marginBottom: 12 },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_contentStyles = contentStyles;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_BRAND = BRAND;

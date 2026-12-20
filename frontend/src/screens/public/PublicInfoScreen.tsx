@@ -179,6 +179,6 @@ const s = StyleSheet.create({
   error: { color: PALETTE.dangerText, fontSize: 14, lineHeight: 21, marginBottom: 15 }, success: { color: PALETTE.successText, fontSize: 16, lineHeight: 24, marginBottom: 12 }, map: { height: 210, borderRadius: 16, overflow: 'hidden', marginTop: 10, marginBottom: 8 },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_BRAND = BRAND;

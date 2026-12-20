@@ -1,23 +1,22 @@
-import { useLegacyAppearance } from '../../ui/legacyAppearance';
-import { useAppTheme } from '../../ui/AppTheme';
-import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Linking, Alert, FlatList } from 'react-native';
+import { useAppTheme, useThemeStyles } from '../../ui/AppTheme';
+import type { AppTheme } from '../../ui/AppTheme';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { View, Text, StyleSheet, Linking, Alert, FlatList, Pressable } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { RootStackParamList } from '../../types';
-import {
-  Badge, InfoRow, PALETTE, SPACE, TYPE, money,
-  BrandFrame, BrandHeaderBlock, BrandTopBar, PREMIUM_OVERLAP, FadeInUp, LiftCard,
-  GradientButton, TrustStar, ContactAction, ArtEmptyState, ProductCrate3D, CountUpText, premiumTone, FitImage } from '../../ui';
+import { Badge, InfoRow, SPACE, money, BrandFrame, BrandHeaderBlock, BrandTopBar, PREMIUM_OVERLAP, FadeInUp, LiftCard, GradientButton, TrustStar, ContactAction, ArtEmptyState, ProductCrate3D, CountUpText, FitImage } from '../../ui';
 import { resolveMediaUrl } from '../../config/api.config';
 import {
   getPublicCompany, addToTrustList, removeFromTrustList, errorMessage, Company, PublicProduct,
 } from '../../services/businessApi';
 import { recordProductView } from '../../services/memberApi';
 import { governmentSchemes } from '../../utils/governmentSchemes';
+import { businessPhotoItems } from '../../utils/businessPhotos';
 import { CompanyShareButton } from '../../components/BusinessShareButton';
+import CatalogueAlbum from '../../components/CatalogueAlbum';
 import { BizSectionTitle, BizStatePage, CoverHero, GlassTag } from './businessKit';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CompanyPublic'>;
@@ -50,14 +49,19 @@ const monthYear = (value?: string | null) => {
   }
 };
 
-function ProductCard({ item }: { item: PublicProduct }) {
+function ProductCard({ item, onOpen }: { item: PublicProduct; onOpen?: () => void }) {
   const { palette: PALETTE, premiumTone } = useAppTheme();
-  const styles = useLegacyAppearance(legacyAppearance_styles);
+  const styles = useThemeStyles(makeStyles);
   const p = premiumTone('business');
   const img = item?.imageUrl ? resolveMediaUrl(item.imageUrl) : '';
   const stock = Number(item?.stock || 0);
   return (
-    <View style={[styles.product, { shadowColor: p.shadow }]}>
+    <Pressable
+      style={[styles.product, { shadowColor: p.shadow }]}
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`${item?.name || 'Product'}, view photos and details`}
+    >
       {/* Fixed 4:3 frame so every card's text starts on the same line. */}
       <View style={styles.productImgWrap}>
         {img ? <FitImage uri={img} style={styles.productImg} /> : (
@@ -72,21 +76,21 @@ function ProductCard({ item }: { item: PublicProduct }) {
       <View style={styles.productBody}>
         <Text style={styles.productName} numberOfLines={2} maxFontSizeMultiplier={1.3}>{item?.name || 'Product'}</Text>
         <Text style={styles.productCat} numberOfLines={1} maxFontSizeMultiplier={1.3}>{item?.category || 'General'}{item?.sku ? ` · ${item.sku}` : ''}</Text>
-        {item?.description ? <Text style={styles.productDesc} numberOfLines={2} maxFontSizeMultiplier={1.3}>{item.description}</Text> : null}
+        {item?.description ? <Text style={styles.productDesc} numberOfLines={3} maxFontSizeMultiplier={1.3}>{item.description}</Text> : null}
         <View style={styles.productFoot}>
           <LinearGradient colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.priceChip}>
             <Text style={styles.priceText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>{money(item?.price)}</Text>
           </LinearGradient>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
 /** One figure in the at-a-glance strip. */
 function Fact({ icon, value, label, count }: { icon: string; value?: string; label: string; count?: number }) {
   const { premiumTone } = useAppTheme();
-  const styles = useLegacyAppearance(legacyAppearance_styles);
+  const styles = useThemeStyles(makeStyles);
   const p = premiumTone('business');
   return (
     <View style={styles.fact} accessible accessibilityLabel={`${label}: ${typeof count === 'number' ? count : value}`}>
@@ -103,12 +107,16 @@ function Fact({ icon, value, label, count }: { icon: string; value?: string; lab
 
 const CompanyPublicScreen: React.FC<Props> = ({ navigation, route }) => {
   const { palette: PALETTE, type: TYPE } = useAppTheme();
-  const styles = useLegacyAppearance(legacyAppearance_styles);
+  const styles = useThemeStyles(makeStyles);
   const companyId = route?.params?.companyId || '';
   const [company, setCompany] = useState<Company | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [albumAt, setAlbumAt] = useState<number | null>(null);
+  const [photosAt, setPhotosAt] = useState<number | null>(null);
+  const photoItems = useMemo(() => businessPhotoItems(company), [company]);
+  const photoCount = photoItems.reduce((total, item) => total + item.images.length, 0);
   const hasData = useRef(false);
 
   /*
@@ -201,7 +209,7 @@ const CompanyPublicScreen: React.FC<Props> = ({ navigation, route }) => {
         <BrandTopBar
           onBack={() => navigation.goBack()}
           title="Company"
-          right={<CompanyShareButton company={company} source="public" compact />}
+          right={<CompanyShareButton company={company} source="public" compact appearance="glass" />}
         />
         <FadeInUp delay={80} distance={12} style={styles.coverWrap}>
           <CoverHero
@@ -330,11 +338,27 @@ const CompanyPublicScreen: React.FC<Props> = ({ navigation, route }) => {
         ) : null}
       </LiftCard>
 
+      <BizSectionTitle title={`Photos (${photoCount})`} action={photoCount ? 'View all' : undefined} onAction={() => setPhotosAt(0)} />
+      {photoItems.length ? (
+        <View style={styles.photoGrid}>
+          {photoItems.slice(0, 6).map((item, index) => (
+            <Pressable key={String(item._id || index)} onPress={() => setPhotosAt(index)} style={styles.photoTile}
+              accessibilityRole="button" accessibilityLabel={`Open photo: ${item.name || 'Company photo'}`}>
+              <FitImage uri={item.imageUrl} style={styles.photoImage} />
+              <Text style={styles.photoLabel} numberOfLines={1}>{item.name || 'Company photo'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <LiftCard tone="business" style={styles.gutter}><Text style={TYPE.body}>No photos yet.</Text></LiftCard>
+      )}
+
       <BizSectionTitle title={`Products & services (${products.length})`} />
     </View>
   );
 
   return (
+    <>
     <BrandFrame tone="business" safeBottom>
       <FlatList
         data={products}
@@ -361,17 +385,45 @@ const CompanyPublicScreen: React.FC<Props> = ({ navigation, route }) => {
             />
           </LiftCard>
         }
-        renderItem={({ item }) => <ProductCard item={item} />}
+        renderItem={({ item, index }) => <ProductCard item={item} onOpen={() => setAlbumAt(index)} />}
       />
     </BrandFrame>
+    <CatalogueAlbum
+      items={products}
+      startIndex={albumAt}
+      tone="business"
+      onClose={() => setAlbumAt(null)}
+      onProductShown={(it) => {
+        if (isOwnerRef.current || !it.key || seenProducts.current.has(it.key)) return;
+        seenProducts.current.add(it.key);
+        recordProductView(it.key);
+      }}
+    />
+    <CatalogueAlbum
+      items={photoItems}
+      startIndex={photosAt}
+      tone="business"
+      onClose={() => setPhotosAt(null)}
+      onProductShown={(item) => {
+        // Cover/logo images are not products and must not affect seller analytics.
+        if (isOwnerRef.current || !products.some(product => String(product._id) === item.key) || seenProducts.current.has(item.key)) return;
+        seenProducts.current.add(item.key);
+        recordProductView(item.key);
+      }}
+    />
+    </>
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = ({ palette: PALETTE, type: TYPE }: AppTheme) => StyleSheet.create({
   coverWrap: { marginTop: SPACE.md, marginBottom: SPACE.md },
   overlap: { marginTop: -PREMIUM_OVERLAP },
   gutter: { marginHorizontal: SPACE.lg },
   block: { marginTop: SPACE.md },
+  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginHorizontal: SPACE.lg },
+  photoTile: { width: '31%', borderRadius: 12, overflow: 'hidden', backgroundColor: PALETTE.card, borderWidth: 1, borderColor: PALETTE.border },
+  photoImage: { width: '100%', aspectRatio: 1, backgroundColor: PALETTE.fieldBg },
+  photoLabel: { ...TYPE.caption, color: PALETTE.textSoft, padding: SPACE.sm },
   facts: { flexDirection: 'row', alignItems: 'stretch' },
   fact: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
   factDivider: { width: 1, backgroundColor: PALETTE.divider, marginVertical: SPACE.xs },
@@ -390,7 +442,7 @@ const styles = StyleSheet.create({
   // Shadow on the card, no overflow clip: the image rounds its own top corners.
   product: {
     width: '48.5%', backgroundColor: PALETTE.card, borderRadius: 18, marginBottom: SPACE.md,
-    borderWidth: 1, borderColor: 'rgba(226,232,240,0.9)',
+    borderWidth: 1, borderColor: PALETTE.border,
     shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 14, elevation: 3,
   },
   productImgWrap: { borderTopLeftRadius: 17, borderTopRightRadius: 17, overflow: 'hidden' },
@@ -412,6 +464,3 @@ const styles = StyleSheet.create({
 });
 
 export default CompanyPublicScreen;
-
-// Theme-only adapters retain the remote styles and behavior.
-const legacyAppearance_styles = styles;

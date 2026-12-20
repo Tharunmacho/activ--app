@@ -270,6 +270,6 @@ const s = StyleSheet.create({
   legendText: { fontSize: 11, lineHeight: 14, fontWeight: '600', color: PALETTE.textMuted },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;

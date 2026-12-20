@@ -1,5 +1,6 @@
-import { useAppTheme } from '../AppTheme';
 import { useLegacyAppearance } from '../legacyAppearance';
+import { useAppTheme } from '../AppTheme';
+import { AppearanceToggle } from '../AppearanceToggle';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -74,6 +75,8 @@ export function ConsoleFrame({ children, footer, style, avoidKeyboard }: {
 }) {
   const f = useLegacyAppearance(legacyAppearance_f);
   const { palette, premiumTone: themedPremiumTone } = useAppTheme();
+  const CONSOLE_CANVAS = palette.canvasAdmin;
+  const ADMIN = themedPremiumTone('admin');
   const insets = useSafeAreaInsets();
   const top = Number(insets?.top || 0);
   return (
@@ -144,6 +147,7 @@ export function ConsoleHeader({
   topCenter?: string;
 }) {
   const { palette } = useAppTheme();
+  const CONSOLE_CANVAS = palette.canvasAdmin;
   const h = useLegacyAppearance(legacyAppearance_h);
   const f = useLegacyAppearance(legacyAppearance_f);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
@@ -161,22 +165,21 @@ export function ConsoleHeader({
       {left || right || topCenter ? (
         <FadeInUp distance={8} style={h.topRow}>
           <View style={h.side}>{left || null}</View>
-          {topCenter ? <Text style={h.topCenter} numberOfLines={1} maxFontSizeMultiplier={CAP}>{topCenter}</Text> : <View style={f.flex} />}
-          <View style={[h.side, h.sideRight]}>{right || null}</View>
+          {topCenter ? <Text style={h.topCenter} maxFontSizeMultiplier={CAP}>{topCenter}</Text> : <View style={f.flex} />}
+          <View style={[h.side, h.sideRight]}><AppearanceToggle glass />{right || null}</View>
         </FadeInUp>
       ) : null}
       <View style={[h.heroRow, compact && h.heroRowCompact]}>
         <FadeInUp delay={60} style={h.heroText}>
-          {eyebrow ? <Text style={h.eyebrow} numberOfLines={1} maxFontSizeMultiplier={CAP}>{eyebrow}</Text> : null}
+          {eyebrow ? <Text style={h.eyebrow} maxFontSizeMultiplier={CAP}>{eyebrow}</Text> : null}
           <Text
             style={[compact ? h.titleCompact : h.title]}
-            numberOfLines={2}
             accessibilityRole="header"
             maxFontSizeMultiplier={1.25}
           >
             {String(title || '')}
           </Text>
-          {subtitle ? <Text style={h.subtitle} numberOfLines={3} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
+          {subtitle ? <Text style={h.subtitle} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
         </FadeInUp>
         {art ? (
           <FadeInUp delay={140} scaleFrom={0.85} distance={10}>
@@ -349,9 +352,9 @@ export function ConsoleSectionTitle({ title, subtitle, icon, action, onAction, s
           <Icon name={icon} size={16} color={PALETTE.white} />
         </LinearGradient>
       ) : null}
-      <View style={f.flexText}>
-        <Text style={c.sectionTitle} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={CAP}>{title}</Text>
-        {subtitle ? <Text style={c.sectionSub} numberOfLines={2} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
+      <View style={c.sectionText}>
+        <Text style={c.sectionTitle} accessibilityRole="header" maxFontSizeMultiplier={CAP}>{title}</Text>
+        {subtitle ? <Text style={c.sectionSub} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
       </View>
       {action && onAction ? (
         <TouchableOpacity onPress={onAction} style={c.sectionAction} accessibilityRole="button" hitSlop={8}>
@@ -440,7 +443,7 @@ export function ConsoleButton({ label, icon, onPress, kind = 'primary', loading,
   const off = !!disabled || !!loading;
   const height = size === 'sm' ? SIZE.controlSm + 2 : SIZE.control;
   const gradient = kind === 'primary' ? ADMIN.button : kind === 'approve' ? CONSOLE_ACCENTS.green.grad.slice(0, 2) : kind === 'dangerSolid' ? GRADIENTS.danger : null;
-  const fg = gradient ? PALETTE.white : kind === 'danger' ? PALETTE.red : PALETTE.indigo;
+  const fg = gradient ? PALETTE.white : kind === 'danger' ? PALETTE.redDark : PALETTE.indigoDark;
   const content = (
     <View style={c.btnInner}>
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon ? <Icon name={icon} size={size === 'sm' ? 17 : 19} color={fg} /> : null}
@@ -468,7 +471,7 @@ export function ConsoleButton({ label, icon, onPress, kind = 'primary', loading,
           style={[
             c.btn,
             { height },
-            kind === 'danger' && { borderWidth: 1.5, borderColor: PALETTE.red, backgroundColor: PALETTE.white },
+            kind === 'danger' && { borderWidth: 1.5, borderColor: PALETTE.red, backgroundColor: PALETTE.card },
             kind === 'soft' && { backgroundColor: PALETTE.indigoSoft },
             kind === 'ghost' && { backgroundColor: 'transparent' },
           ]}
@@ -481,11 +484,12 @@ export function ConsoleButton({ label, icon, onPress, kind = 'primary', loading,
 }
 
 /** A small outlined action pill inside a card ("Remind now", "Block"). */
-export function ConsolePill({ icon, label, onPress, color = PALETTE.indigo, disabled }: {
+export function ConsolePill({ icon, label, onPress, color: customColor, disabled }: {
   icon: string; label: string; onPress?: () => void; color?: string; disabled?: boolean;
 }) {
   const c = useLegacyAppearance(legacyAppearance_c);
   const { palette } = useAppTheme();
+  const color = customColor || palette.indigoDark;
   return (
     <PressableScale
       onPress={onPress}
@@ -905,12 +909,13 @@ const c = StyleSheet.create({
     shadowColor: BRAND.indigoDeep, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 18, elevation: 3,
   },
   padded: { padding: SPACE.lg },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, marginHorizontal: SPACE.lg, marginTop: SPACE.xl, marginBottom: SPACE.md },
+  sectionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.md, marginHorizontal: SPACE.lg, marginTop: SPACE.xl, marginBottom: SPACE.md },
+  sectionText: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 },
   sectionIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { ...TYPE.heading, fontSize: 17, lineHeight: 22 },
+  sectionTitle: { ...TYPE.heading, fontSize: 17, lineHeight: 22, fontWeight: '800' },
   sectionSub: { ...TYPE.caption, marginTop: 1 },
-  sectionAction: { flexDirection: 'row', alignItems: 'center', minHeight: SIZE.touch, paddingLeft: SPACE.sm },
-  sectionActionText: { ...TYPE.label, color: PALETTE.indigo, fontWeight: '700' },
+  sectionAction: { flexDirection: 'row', alignItems: 'center', minHeight: SIZE.touch, paddingLeft: SPACE.sm, maxWidth: '100%' },
+  sectionActionText: { ...TYPE.label, color: PALETTE.indigo, fontWeight: '700', flexShrink: 1 },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm + 2, padding: SPACE.md, borderRadius: 16 },
   noteIcon: { marginTop: 1 },
   noteText: { ...TYPE.caption, lineHeight: 18, fontWeight: '600' },
@@ -991,15 +996,16 @@ const sk = StyleSheet.create({
 });
 
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_f = f;
+const legacyAppearance_CONSOLE_CANVAS = CONSOLE_CANVAS;
+const legacyAppearance_ADMIN = ADMIN;
 const legacyAppearance_CONSOLE_LIST = CONSOLE_LIST;
 const legacyAppearance_h = h;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_CONSOLE_ACCENTS = CONSOLE_ACCENTS;
 const legacyAppearance_t = t;
 const legacyAppearance_c = c;
-const legacyAppearance_ADMIN = ADMIN;
 const legacyAppearance_CHIP = CHIP;
 const legacyAppearance_tb = tb;
 const legacyAppearance_r = r;

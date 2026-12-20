@@ -64,6 +64,6 @@ const s = StyleSheet.create({
   children: { marginLeft: SPACE.md }, selection: { flexDirection: 'row', alignItems: 'center', backgroundColor: PALETTE.blueSoft, borderRadius: 12, paddingLeft: SPACE.md },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;

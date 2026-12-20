@@ -1,31 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeModules, Platform } from 'react-native';
-import api from './api';
 
 export const APP_PACKAGE = 'in.activ.membership';
 export const APP_PLAY_URL = `https://play.google.com/store/apps/details?id=${APP_PACKAGE}`;
+// Retain the key so an already-confirmed update survives migration from the
+// former admin policy. Only Google's device-specific availability is binding.
 export const UPDATE_CACHE_KEY = '@activ_android_update_policy_v1';
-export interface AppUpdatePolicy {
-  enabled: boolean;
-  requireLatestAvailable: boolean;
-  minimumVersionCode: number;
-  message: string;
-  packageName: string;
-  playUrl: string;
-  updatedAt: string | null;
-}
 interface AvailabilityProof {
   installedVersionCode: number;
   availableVersionCode: number;
 }
-interface CachedPolicy {
-  policy: AppUpdatePolicy;
-  proof?: AvailabilityProof;
-}
 export interface AppUpdateDecision {
   required: boolean;
-  policy?: AppUpdatePolicy;
   versionCode?: number;
+  availableVersionCode?: number;
+  checkFailed?: boolean;
 }
 
 const positiveCode = (value: unknown): value is number =>
@@ -33,29 +22,7 @@ const positiveCode = (value: unknown): value is number =>
   Number.isInteger(value) &&
   value > 0 &&
   value <= 2100000000;
-export function parseUpdatePolicy(value: unknown): AppUpdatePolicy | null {
-  const row = value as Partial<AppUpdatePolicy> | null;
-  if (
-    !row ||
-    typeof row.enabled !== 'boolean' ||
-    typeof row.requireLatestAvailable !== 'boolean' ||
-    !positiveCode(row.minimumVersionCode) ||
-    row.packageName !== APP_PACKAGE ||
-    row.playUrl !== APP_PLAY_URL ||
-    typeof row.message !== 'string' ||
-    row.message.length > 500
-  )
-    return null;
-  return {
-    enabled: row.enabled,
-    requireLatestAvailable: row.requireLatestAvailable,
-    minimumVersionCode: row.minimumVersionCode,
-    message: row.message.trim() || 'Please update ACTIV to continue.',
-    packageName: APP_PACKAGE,
-    playUrl: APP_PLAY_URL,
-    updatedAt: typeof row.updatedAt === 'string' ? row.updatedAt : null,
-  };
-}
+
 export function installedAndroidBuild(): {
   versionCode: number;
   versionName: string;
@@ -76,6 +43,7 @@ export function installedAndroidBuild(): {
     return null;
   }
 }
+
 const deadline = async <T>(operation: Promise<T>, ms: number): Promise<T> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -92,40 +60,25 @@ const deadline = async <T>(operation: Promise<T>, ms: number): Promise<T> => {
     if (timer) clearTimeout(timer);
   }
 };
-function proofApplies(
-  policy: AppUpdatePolicy,
-  proof: AvailabilityProof | undefined,
+function validProof(
+  value: any,
   versionCode: number,
-) {
-  if (
-    !policy.enabled ||
-    proof?.installedVersionCode !== versionCode ||
-    !positiveCode(proof?.availableVersionCode) ||
-    proof.availableVersionCode <= versionCode
-  )
-    return false;
+): value is AvailabilityProof {
   return (
-    policy.requireLatestAvailable ||
-    (versionCode < policy.minimumVersionCode &&
-      proof.availableVersionCode >= policy.minimumVersionCode)
+    value?.installedVersionCode === versionCode &&
+    positiveCode(value?.availableVersionCode) &&
+    value.availableVersionCode > versionCode
   );
 }
+
 async function performCheck(): Promise<AppUpdateDecision> {
   const build = installedAndroidBuild();
   if (!build) return { required: false };
   const native = NativeModules.AppUpdate;
-  // All three reads are bounded and independent. A first-time network/Play
-  // failure never creates an update requirement from a guessed build number.
-  const [cachedResult, policyResult, playResult] = await Promise.allSettled([
+  // A server toggle or minimum version cannot prove that this device can
+  // install a release. Check Play directly and keep only its confirmed result.
+  const [cachedResult, playResult] = await Promise.allSettled([
     deadline(AsyncStorage.getItem(UPDATE_CACHE_KEY), 2000),
-    deadline(
-      api
-        .get('/app-updates/android', { timeout: 5000 })
-        .then(response =>
-          parseUpdatePolicy(response.data?.data ?? response.data),
-        ),
-      5000,
-    ),
     deadline(
       Promise.resolve().then(() => {
         if (typeof native?.checkAvailability !== 'function')
@@ -138,28 +91,28 @@ async function performCheck(): Promise<AppUpdateDecision> {
       5000,
     ),
   ]);
-  let cached: CachedPolicy | null = null;
+  let proof: AvailabilityProof | undefined;
   if (cachedResult.status === 'fulfilled' && cachedResult.value) {
     try {
       const raw = JSON.parse(cachedResult.value);
-      const policy = parseUpdatePolicy(raw?.policy);
-      if (policy) cached = { policy, proof: raw.proof };
+      const packageName = raw?.packageName ?? raw?.policy?.packageName;
+      if (
+        packageName === APP_PACKAGE &&
+        validProof(raw?.proof, build.versionCode)
+      )
+        proof = raw.proof;
     } catch {
-      /* A corrupt cache is not an update requirement. */
+      /* Corrupt storage never creates an update requirement. */
     }
   }
-  const policy =
-    policyResult.status === 'fulfilled' && policyResult.value
-      ? policyResult.value
-      : cached?.policy;
-  if (!policy) return { required: false, versionCode: build.versionCode };
-  let proof = cached?.proof;
+  let checkFailed = true;
   if (playResult.status === 'fulfilled') {
     const play = playResult.value;
-    if (play?.available === false)
-      proof =
-        undefined; // A withdrawn/unavailable rollout clears stale confirmation.
-    else if (
+    if (play?.available === false) {
+      // Withdrawn rollouts and builds already installed must release the gate.
+      proof = undefined;
+      checkFailed = false;
+    } else if (
       play?.available === true &&
       positiveCode(play.availableVersionCode)
     ) {
@@ -170,27 +123,36 @@ async function performCheck(): Promise<AppUpdateDecision> {
               availableVersionCode: play.availableVersionCode,
             }
           : undefined;
+      checkFailed = false;
     }
   }
-  if (!policy.enabled || proof?.installedVersionCode !== build.versionCode)
-    proof = undefined;
-  const required = proofApplies(policy, proof, build.versionCode);
-  // Store policy and proof together; an unrelated available release must never
-  // establish a requirement for a different installed build or package.
   await deadline(
     AsyncStorage.setItem(
       UPDATE_CACHE_KEY,
-      JSON.stringify({ policy, ...(proof ? { proof } : {}) }),
+      JSON.stringify({
+        packageName: APP_PACKAGE,
+        ...(proof ? { proof } : {}),
+      }),
     ),
     2000,
   ).catch(() => {});
-  return { required, policy, versionCode: build.versionCode };
+  return {
+    required: !!proof,
+    versionCode: build.versionCode,
+    ...(proof ? { availableVersionCode: proof.availableVersionCode } : {}),
+    checkFailed,
+  };
 }
+
 let inFlight: Promise<AppUpdateDecision> | null = null;
 export function checkAppUpdate(): Promise<AppUpdateDecision> {
   if (!inFlight)
     inFlight = performCheck()
-      .catch(() => ({ required: false }))
+      .catch(() => ({
+        required: false,
+        versionCode: installedAndroidBuild()?.versionCode,
+        checkFailed: true,
+      }))
       .finally(() => {
         inFlight = null;
       });
@@ -205,6 +167,8 @@ export async function openAppUpdateStore(): Promise<void> {
       throw new Error();
     await NativeModules.AppUpdate.openStore();
   } catch {
-    throw new Error('Google Play could not be opened. Please try again.');
+    throw new Error(
+      'Google Play could not be opened. Please check your connection and try again.',
+    );
   }
 }

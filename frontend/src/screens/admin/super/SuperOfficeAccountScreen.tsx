@@ -54,5 +54,5 @@ export default function SuperOfficeAccountScreen() {
 }
 const s = StyleSheet.create({ card: { marginHorizontal: SPACE.lg, marginTop: SPACE.md } });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;

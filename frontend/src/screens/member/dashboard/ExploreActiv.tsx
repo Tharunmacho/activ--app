@@ -359,7 +359,7 @@ export default function ExploreActiv({ navigation, refreshKey = 0, sections, sho
       ) : null}
 
       {shown.has('schemes') && <View style={x.gutter}><ExploreSchemes openPage={open} /></View>}
-      {shown.has('zones') && <View style={x.gutter}><ExploreZones zones={zones} openPage={open} /></View>}
+      {shown.has('zones') && <View style={x.gutter}><ExploreZones zones={zones} openPage={open} variant="preview" /></View>}
       {shown.has('contact') && <View style={x.gutter}><ExploreContact openPage={open} refreshKey={refreshKey + syncKey} /></View>}
 
       {/* ---- page directory */}

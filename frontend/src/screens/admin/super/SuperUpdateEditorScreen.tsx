@@ -28,6 +28,9 @@ const CATEGORIES: { value: UpdateCategory; label: string }[] = [
   { value: 'achievement', label: 'Achievement' }, { value: 'urgent', label: 'Urgent' },
 ];
 const messageFor = (error: any) => error?.response || error?.request ? errorText(error) : error?.message || 'Please try again.';
+type InsertField = 'title' | 'body' | 'summary';
+type Cursor = { start: number; end: number };
+const insertLabels = { title: 'Title', body: 'Message', summary: 'Summary' };
 
 /** Write, add optional files, choose recipients and review before publishing. */
 const SuperUpdateEditorScreen: React.FC = () => {
@@ -41,6 +44,9 @@ const SuperUpdateEditorScreen: React.FC = () => {
   const [title, setTitle] = useState(String(a?.title || ''));
   const [summary, setSummary] = useState(String(a?.summary || ''));
   const [body, setBody] = useState(String(a?.body || ''));
+  const [insertField, setInsertField] = useState<InsertField>('body');
+  const cursors = useRef<Partial<Record<InsertField, Cursor>>>({});
+  const [insertCursor, setInsertCursor] = useState<{ field: InsertField; selection: Cursor }>();
   const [category, setCategory] = useState<UpdateCategory>(a?.category || 'general');
   const [targets, setTargets] = useState<UpdateRegion[]>(a?.targets?.length ? a.targets : a?.state ? [{ state: a.state, district: a.district || '', block: a.block || '' }] : []);
   const [regional, setRegional] = useState(!!(a?.targets?.length || a?.state));
@@ -70,6 +76,36 @@ const SuperUpdateEditorScreen: React.FC = () => {
   const mounted = useRef(true);
   const busy = !!(saving || uploading);
   const chosenAudience = UPDATE_AUDIENCES.find(row => row.value === audience) || UPDATE_AUDIENCES[0];
+
+  const insertToken = (token: string, greeting = false) => {
+    if (busy) return;
+    const value = { title, body, summary }[insertField];
+    const saved = cursors.current[insertField] || { start: value.length, end: value.length };
+    const start = Math.max(0, Math.min(saved.start, value.length));
+    const end = Math.max(start, Math.min(saved.end, value.length));
+    const insertion = greeting && insertField === 'body' && !value ? `Dear ${token},\n\n` : token;
+    const next = value.slice(0, start) + insertion + value.slice(end);
+    if (insertField === 'title' && next.length > 200) {
+      Alert.alert('Title is too long', 'Shorten the title before inserting this variable. The full variable must fit within 200 characters.');
+      return;
+    }
+    ({ title: setTitle, body: setBody, summary: setSummary })[insertField](next);
+    const selection = { start: start + insertion.length, end: start + insertion.length };
+    cursors.current[insertField] = selection;
+    setInsertCursor({ field: insertField, selection });
+  };
+  const insertionProps = (field: InsertField) => ({
+    onFocus: () => setInsertField(field),
+    onSelectionChange: (event: { nativeEvent: { selection: Cursor } }) => {
+      cursors.current[field] = event.nativeEvent.selection;
+      setInsertCursor(undefined);
+    },
+    selection: insertCursor?.field === field ? insertCursor.selection : undefined,
+    onChangeText: (value: string) => {
+      setInsertCursor(undefined);
+      ({ title: setTitle, body: setBody, summary: setSummary })[field](value);
+    },
+  });
 
   const loadPlans = useCallback(async () => {
     setPlansLoading(true); setPlansError('');
@@ -183,12 +219,13 @@ const SuperUpdateEditorScreen: React.FC = () => {
     </View>
     <ConsoleCard style={s.card}>
       <Text style={s.title}>Write your update</Text>
-      <PremiumInput tone="admin" label="Title" value={title} onChangeText={setTitle} required maxLength={200}
+      <PremiumInput tone="admin" label="Title" value={title} {...insertionProps('title')} required maxLength={200}
         placeholder="e.g. Membership renewal for this year" inputStyle={s.input} editable={!busy} />
-      <PremiumInput tone="admin" label="Message" value={body} onChangeText={setBody} multiline editable={!busy}
+      <PremiumInput tone="admin" label="Message" value={body} {...insertionProps('body')} multiline editable={!busy}
         placeholder={'Dear {Name},\n\nShare the details and what members should do next.\n\nThank you,\nTeam ACTIV'}
         hint="A text update is enough. Add a poster or document only if it helps." inputStyle={{ ...s.input, minHeight: 170 }} />
-      <ConsoleButton kind="soft" icon="person" label="Insert member name" disabled={busy} onPress={() => setBody(value => value ? `${value}{Name}` : 'Dear {Name},\n\n')} />
+      <ConsoleButton kind="soft" icon="person" label="Insert member name" disabled={busy} onPress={() => insertToken('{Name}', true)} />
+      <Text accessibilityLiveRegion="polite" style={s.small}>Inserts into {insertLabels[insertField].toLowerCase()} at your cursor. Tap the title, message or summary to choose where a variable goes.</Text>
       <Text style={s.hint}>Use {'{Name}'} or your own variables in the title, message or summary. Configure general and individual values below. Names without a value use ACTIVian.</Text>
     </ConsoleCard>
     <ConsoleCard style={s.card}>
@@ -243,7 +280,7 @@ const SuperUpdateEditorScreen: React.FC = () => {
       <Text style={s.title}>Personalise your update</Text>
       <UpdatePersonalizationEditor mode={recipientMode} onMode={value => { setRecipientMode(value); if (value === 'selected') setIncludeVisitors(false); }}
         memberIds={memberIds} onMembers={setMemberIds} variables={variables} onVariables={setVariables}
-        onInsert={token => setBody(value => value + token)} onKnownMembers={setKnownMembers} disabled={busy} />
+        onInsert={insertToken} insertTarget={insertLabels[insertField]} onKnownMembers={setKnownMembers} disabled={busy} />
     </ConsoleCard>
     <ConsoleCard style={s.card}>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(value => !value)} style={s.disclosure}>
@@ -252,7 +289,7 @@ const SuperUpdateEditorScreen: React.FC = () => {
       {more ? <View style={s.regionFields}>
         <PremiumSelect tone="admin" label="Category" value={CATEGORIES.find(row => row.value === category)?.label || 'General update'}
           options={CATEGORIES.map(row => row.label)} disabled={busy} onChange={value => setCategory(CATEGORIES.find(row => row.label === value)?.value || 'general')} />
-        <PremiumInput tone="admin" label="Short summary (optional)" value={summary} onChangeText={setSummary} editable={!busy}
+        <PremiumInput tone="admin" label="Short summary (optional)" value={summary} {...insertionProps('summary')} editable={!busy}
           placeholder="One line for the update card" hint="Leave blank to use the opening of your message." inputStyle={s.input} />
         <DateField label="Hide after (optional)" value={expiresAt} onChange={setExpiresAt} hint="Visible until the end of this day. Leave blank to keep it available." />
         <ToggleRow label="Pin for selected members" value={pinned} onChange={setPinned} last />
@@ -306,6 +343,6 @@ const s = StyleSheet.create({
 });
 export default SuperUpdateEditorScreen;
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_s = s;
 const legacyAppearance_PALETTE = PALETTE;

@@ -43,6 +43,6 @@ export default function ChatAudio({ attachment, mine }: { attachment: ChatAttach
 }
 const styles = StyleSheet.create({ wrap: { minWidth: 170, maxWidth: 250 }, control: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 }, text: { flex: 1 }, name: { fontSize: 14, fontWeight: '700' }, time: { fontSize: 11, marginTop: 4 }, player: { width: 1, height: 1 } });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_styles = styles;

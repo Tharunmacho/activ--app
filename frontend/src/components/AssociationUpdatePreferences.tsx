@@ -90,6 +90,6 @@ const styles = StyleSheet.create({
   success: { fontSize: 14, lineHeight: 21, color: '#047857', paddingBottom: 8 }, footnote: { fontSize: 14, lineHeight: 21, color: PALETTE.textMuted, marginTop: 8 },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_styles = styles;
 const legacyAppearance_PALETTE = PALETTE;

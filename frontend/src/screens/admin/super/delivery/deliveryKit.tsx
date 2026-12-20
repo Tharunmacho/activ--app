@@ -359,6 +359,6 @@ const k = StyleSheet.create({
   none: { fontSize: 12, color: PALETTE.textFaint, fontWeight: '700' },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_k = k;
 const legacyAppearance_PALETTE = PALETTE;

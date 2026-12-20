@@ -15,6 +15,7 @@ import { ContentImage } from '../../ui/ContentImage';
 import { ContentLayout, Body, Photo, ContentMedia, ActionLink, ExtraFields, Heading, contentStyles as s, contentText } from './PublicContentKit';
 import PublicRegionContent from './PublicRegionContent';
 import { NewsArticleContent, newsMetadata } from './PublicNewsArticleScreen';
+import { regionScope, regionTitle, visibleRegionItems } from '../../utils/publicRegionContent';
 
 export default function PublicContentScreen({ navigation, route }: any) {
   const x = useLegacyAppearance(legacyAppearance_x);
@@ -30,8 +31,12 @@ export default function PublicContentScreen({ navigation, route }: any) {
   const districts = useMemo(() => Array.from(new Set<string>((page?.items || []).map(item => item.district).filter(value => typeof value === 'string' && value.trim()))).sort(), [page?.items]);
   const records = useMemo(() => (page?.items || []).filter(item => (!category || item.category === category) && (!district || item.district === district) && (!query.trim() || [item.title, item.caption, item.summary, item.category, item.sector, item.state, item.district, item.location, item.label, item.name, ...(Array.isArray(item.states) ? item.states : []).map((state: any) => state?.name)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))), [page?.items, category, district, query]);
   const list = page && ['news', 'gallery', 'schemeStates', 'schemes'].includes(page.kind);
-  return <ContentLayout navigation={navigation} title={page?.title || route?.params?.title || 'ACTIV'} subtitle={page?.kind === 'article' ? newsMetadata(page.item) : undefined} sharePath={['article', 'album', 'scheme', 'region'].includes(page?.kind || '') ? path : undefined}
-    readingPanel={!list} art={page?.kind === 'gallery' || page?.kind === 'album' ? 'gallery' : page?.kind?.startsWith('scheme') ? 'schemes' : page?.kind === 'region' || page?.kind === 'zones' ? 'zones' : 'news'} resource={resource}>
+  const ownCards = ['article', 'region', 'zones'].includes(page?.kind || '');
+  const title = page?.kind === 'region' ? regionTitle(page.page || {}, regionScope(page.page || {}, page.scope)) || page.title : page?.title;
+  const regionIntro = page?.page?.hero?.blurb || page?.page?.shortDescription || page?.page?.hero?.sideImageUrl || visibleRegionItems(page?.page?.hero?.facts).length;
+  const overlap = !list && (page?.kind !== 'region' || !!page.section || !!regionIntro);
+  return <ContentLayout navigation={navigation} title={title || route?.params?.title || 'ACTIV'} subtitle={page?.kind === 'article' ? newsMetadata(page.item) : undefined} sharePath={['article', 'album', 'scheme', 'region'].includes(page?.kind || '') ? path : undefined}
+    readingPanel={!list && !ownCards} overlap={overlap} art={page?.kind === 'gallery' || page?.kind === 'album' ? 'gallery' : page?.kind?.startsWith('scheme') ? 'schemes' : page?.kind === 'region' || page?.kind === 'zones' ? 'zones' : 'news'} resource={resource}>
     {list && <>
       {page.kind.startsWith('scheme') && <View style={x.schemeTabs}>{[['/schemes/central', 'Central schemes'], ['/schemes/state', 'State schemes']].map(([href, label]) => {
         const selected = href === '/schemes/state' ? path.includes('/state') : !path.includes('/state');
@@ -49,7 +54,7 @@ export default function PublicContentScreen({ navigation, route }: any) {
     </>}
     {page?.kind === 'zones' && <ExploreZones zones={page.items || []} openPage={open} />}
     {page?.kind === 'album' && <Album key={path} page={page} navigation={navigation} overview={!/\/photo\//.test(path)} />}
-    {page?.kind === 'article' && <Article item={page.item} navigation={navigation} path={path} />}
+    {page?.kind === 'article' && <NewsArticleContent article={page.item} navigation={navigation} />}
     {page?.kind === 'scheme' && <Scheme item={page.item} navigation={navigation} />}
     {page?.kind === 'region' && <PublicRegionContent page={page} path={path} navigation={navigation} offset={offset} onOffset={setOffset} />}
   </ContentLayout>;
@@ -156,9 +161,6 @@ function Album({ page, navigation, overview }: { page: PublicPageData; navigatio
     </>}
   </>;
 }
-function Article({ item, navigation, path }: { item: any; navigation: any; path: string }) {
-  return <NewsArticleContent article={item} navigation={navigation} />;
-}
 function Scheme({ item, navigation }: { item: any; navigation: any }) {
   const x = useLegacyAppearance(legacyAppearance_x);
   const BRAND = useLegacyAppearance(legacyAppearance_BRAND);
@@ -197,7 +199,7 @@ const x = StyleSheet.create({
   readingSection: { borderBottomWidth: 1, borderBottomColor: PALETTE.border, paddingTop: 8, paddingBottom: 8 },
 });
 
-// Theme-only adapters retain the remote styles and behavior.
+// Theme-aware aliases preserve the original styles for non-React helpers.
 const legacyAppearance_x = x;
 const legacyAppearance_PALETTE = PALETTE;
 const legacyAppearance_BRAND = BRAND;

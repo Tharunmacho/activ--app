@@ -25,7 +25,7 @@ import {
 import { resolveMediaUrl } from '../../../config/api.config';
 import { invalidateWebsiteContent } from '../../../services/websiteContent';
 import { feedUnreadCount } from '../NotificationScreen';
-import { categoryStyle } from '../updates/updateFormat';
+import { useCategoryStyle } from '../updates/updateFormat';
 import { clockTime, longDate } from '../events/eventFormat';
 import { pickMostAdvancedApplication, resolveApplicantKind, planLabelFor } from '../dashboard/memberRules';
 import RenewalBanner from '../dashboard/RenewalBanner';
@@ -81,6 +81,7 @@ function Row({ onPress, last, children, accessibilityLabel }: {
 }
 
 const PaidDashboardScreen = ({ navigation }: any) => {
+  const categoryStyle = useCategoryStyle();
   const styles = useLegacyAppearance(legacyAppearance_styles);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
   const { width } = useWindowDimensions();
