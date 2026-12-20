@@ -30,9 +30,11 @@ workflows:
         script: |
           cd ios
           agvtool new-version -all "$PROJECT_BUILD_NUMBER"
-          xcode-project build-ipa --workspace Activ.xcworkspace --scheme Activ
+          set -o pipefail
+          xcode-project build-ipa --workspace Activ.xcworkspace --scheme Activ --disable-xcpretty 2>&1 | tee archive.log
     artifacts:
       - frontend/ios/build/ios/ipa/*.ipa
+      - frontend/ios/archive.log
     publishing:
       app_store_connect:
         auth: integration
