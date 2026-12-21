@@ -67,17 +67,27 @@ workflows:
           cd ios
           xcodebuild -workspace Activ.xcworkspace -scheme Activ -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/activ-sim CODE_SIGNING_ALLOWED=NO build > /tmp/activ-compile.log || { tail -100 /tmp/activ-compile.log; exit 1; }
           mkdir -p "$CM_BUILD_DIR/screenshots"
-          for model in 'iPhone' 'iPad Pro 13'; do
+          for model in 'iPhone'; do
             udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for devices in json.load(sys.stdin)["devices"].values() for d in devices if sys.argv[1] in d["name"] and (sys.argv[1] != "iPhone" or d["name"].endswith(" Pro"))))' "$model")
             xcrun simctl boot "$udid"
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl install "$udid" /tmp/activ-sim/Build/Products/Release-iphonesimulator/Activ.app
-            xcrun simctl launch "$udid" in.activ.membership
+            app=/tmp/activ-sim/Build/Products/Release-iphonesimulator/Activ.app
+            test -s "$app/main.jsbundle"
+            xcrun simctl launch --stdout=/tmp/activ-run.out --stderr=/tmp/activ-run.err "$udid" in.activ.membership
+            capture_logs() {
+              cp /tmp/activ-run.out /tmp/activ-run.err "$CM_BUILD_DIR/screenshots/" 2>/dev/null || true
+              find "$HOME/Library/Logs/DiagnosticReports" "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/Logs" -iname 'Activ*.ips' -exec cp {} "$CM_BUILD_DIR/screenshots/" \; 2>/dev/null || true
+              xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Activ"' --style compact > "$CM_BUILD_DIR/screenshots/Activ-runtime.log" || true
+            }
+            trap capture_logs EXIT
             sleep 12
             xcrun simctl openurl "$udid" "activ://events"
             sleep 12
             xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/$model.png"
+            capture_logs
+            trap - EXIT
             xcrun simctl shutdown "$udid"
           done
     artifacts:
-      - $CM_BUILD_DIR/screenshots/*.png
+      - $CM_BUILD_DIR/screenshots/*
