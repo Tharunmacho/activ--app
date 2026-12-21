@@ -12,8 +12,10 @@ workflows:
       xcode: latest
       cocoapods: default
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: in.activ.membership
+        provisioning_profiles:
+          - activ_ios_domains
+        certificates:
+          - activ_ios_distribution
     scripts:
       - name: Restore Firebase configuration
         script: |
