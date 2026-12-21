@@ -1,0 +1,103 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Event check-in: the events staff scan attendees' entry-pass QR codes
+         (react-native-vision-camera). Asked for at runtime, only on the
+         scanner screen. required="false" keeps the app installable on
+         devices without a camera; the scanner falls back to manual entry. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application
+      android:name=".MainApplication"
+      android:label="@string/app_name"
+      android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher_round"
+      android:allowBackup="false"
+      android:theme="@style/AppTheme"
+      android:usesCleartextTraffic="${usesCleartextTraffic}"
+      android:supportsRtl="true">
+      <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="activ_updates" tools:replace="android:value" />
+      <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
+      <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" tools:replace="android:value" />
+      <activity
+        android:name=".MainActivity"
+        android:label="@string/app_name"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <!-- activ:// deep links: social sign-in hand-off (activ://auth/social)
+             and password-reset tokens (activ://reset-password). -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="activ" />
+        </intent-filter>
+        <!-- Explicit native-supported ACTIV pages; gateway/auth/admin/token
+             paths remain in the browser. Website association verifies signing. -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="activ.org.in" />
+            <data android:scheme="http" />
+            <data android:path="/" />
+            <data android:path="/onboarding" />
+            <data android:path="/notifications" />
+            <data android:path="/login" />
+            <data android:path="/register" />
+            <data android:path="/about" />
+            <data android:path="/membership" />
+            <data android:path="/contact" />
+            <data android:path="/donate" />
+            <data android:path="/privacy-policy" />
+            <data android:path="/terms-and-conditions" />
+            <data android:path="/refund-policy" />
+            <data android:path="/cancellation-policy" />
+            <data android:path="/delete-account" />
+            <data android:pathPrefix="/legal/" />
+            <data android:path="/events" />
+            <data android:pathPrefix="/events/" />
+            <data android:path="/news" />
+            <data android:pathPrefix="/news/" />
+            <data android:path="/gallery" />
+            <data android:pathPrefix="/gallery/" />
+            <data android:path="/schemes" />
+            <data android:pathPrefix="/schemes/" />
+            <data android:path="/zones" />
+            <data android:path="/regions" />
+            <data android:pathPrefix="/regions/" />
+            <data android:path="/states" />
+            <data android:pathPrefix="/states/" />
+            <data android:path="/member/forms/personal" />
+            <data android:path="/member/forms/business" />
+            <data android:path="/member/forms/financial" />
+            <data android:path="/member/forms/declaration" />
+            <data android:path="/member/application-status" />
+            <data android:path="/member/profile" />
+            <data android:path="/member/profile-view" />
+            <data android:path="/member/settings" />
+            <data android:path="/member/documents" />
+            <data android:path="/member/plan" />
+            <data android:path="/member/certificate/membership" />
+            <data android:path="/member/certificate/tax-exemption" />
+            <data android:path="/member/payment-success" />
+            <data android:path="/payment/membership-plans" />
+            <data android:path="/payment/member-dashboard" />
+            <data android:path="/member/events" />
+            <data android:pathPrefix="/member/events/" />
+            <data android:path="/member/updates" />
+            <data android:pathPrefix="/member/updates/" />
+        </intent-filter>
+      </activity>
+    </application>
+</manifest>

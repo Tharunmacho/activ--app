@@ -1,3 +1,43 @@
+workflows:
+  ios-release:
+    name: ACTIV iOS Release
+    instance_type: mac_mini_m2
+    working_directory: frontend
+    integrations:
+      app_store_connect: ACTIV
+    environment:
+      groups:
+        - activ_ios
+      node: '22'
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: in.activ.membership
+    scripts:
+      - name: Restore Firebase configuration
+        script: |
+          set -eu
+          printf '%s' "${GOOGLE_SERVICE_INFO_PLIST_BASE64:?Set the Firebase plist variable in Codemagic}" | base64 -D > ios/Activ/GoogleService-Info.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print BUNDLE_ID' ios/Activ/GoogleService-Info.plist)" = in.activ.membership
+      - name: Install JavaScript dependencies
+        script: npm ci --legacy-peer-deps
+      - name: Install CocoaPods dependencies
+        script: cd ios && pod install
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Archive and export the signed app
+        script: |
+          cd ios
+          agvtool new-version -all "$PROJECT_BUILD_NUMBER"
+          set -o pipefail
+          xcode-project build-ipa --workspace Activ.xcworkspace --scheme Activ --disable-xcpretty 2>&1 | tee archive.log
+    artifacts:
+      - $CM_BUILD_DIR/frontend/ios/build/ios/ipa/*.ipa
+      - $CM_BUILD_DIR/frontend/ios/archive.log
+    publishing:
+      app_store_connect:
+        auth: integration
 
   store-screenshots:
     name: Capture iOS listing screenshots
