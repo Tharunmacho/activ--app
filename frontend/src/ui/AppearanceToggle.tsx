@@ -19,7 +19,7 @@ export function AppearanceToggle({ glass = false }: { glass?: boolean }) {
   </View>;
 }
 
-export function GuestAppearanceSelector({ glass = false }: { glass?: boolean }) {
+export function AppearanceSelector({ glass = false }: { glass?: boolean }) {
   const { isDark, setPreference, palette, storageError } = useAppTheme();
   return <View>
     <View accessibilityLabel="App appearance" style={{ flexDirection: 'row', borderRadius: 24,

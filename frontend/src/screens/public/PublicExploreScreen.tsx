@@ -1,5 +1,5 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
-import { GuestAppearanceSelector } from '../../ui/AppearanceToggle';
+import { AppearanceSelector } from '../../ui/AppearanceToggle';
 import EventFilters from '../../components/EventFilters';
 import { EMPTY_EVENT_FILTERS, matchesEventFilters } from '../../utils/eventFilters';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -184,7 +184,7 @@ export default function PublicExploreScreen({ navigation, route }: any) {
               </PressableScale>
               </View>
             </View>
-            <View style={{ alignItems: 'flex-end', marginTop: SPACE.sm }}><GuestAppearanceSelector glass /></View>
+            <View style={{ alignItems: 'flex-end', marginTop: SPACE.sm }}><AppearanceSelector glass /></View>
             <View style={s.heroRow}>
               <View style={s.heroText}><Text style={s.eyebrow}>{section === 'home' ? 'WELCOME TO ACTIV' : 'EXPLORE / ' + tab.label.toUpperCase()}</Text>
                 <Text style={[s.heroTitle, compact && s.heroTitleCompact]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>{tab.title}</Text>
