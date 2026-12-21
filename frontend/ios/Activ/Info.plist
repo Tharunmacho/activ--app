@@ -47,8 +47,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>ACTIV uses the camera to scan attendees' event entry-pass QR codes at check-in.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos to use as your ACTIV profile picture, add to a product listing, or attach to a message.</string>
 	<key>UIBackgroundModes</key>
 	<array><string>remote-notification</string></array>
 	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>

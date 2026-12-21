@@ -15,6 +15,7 @@ if linkage != nil
 end
 
 $RNFirebaseDisableSPM = true
+$VCEnableLocation = false
 $RNFirebaseAsStaticFramework = true
 $RNFirebaseAnalyticsWithoutAdIdSupport = true
 target 'Activ' do
