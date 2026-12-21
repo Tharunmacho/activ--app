@@ -6,6 +6,7 @@ import ReactAppDependencyProvider
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+  var window: UIWindow?
   var applicationLaunchOptions: [UIApplication.LaunchOptionsKey: Any]?
 
   func application(
@@ -48,6 +49,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     let rootWindow = UIWindow(windowScene: windowScene)
     window = rootWindow
+    (UIApplication.shared.delegate as? AppDelegate)?.window = rootWindow
     factory.startReactNative(withModuleName: "Activ", in: rootWindow, launchOptions: options)
   }
 
