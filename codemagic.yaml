@@ -84,6 +84,12 @@ workflows:
             sleep 18
             sleep 18
             xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/$model.png"
+            xcrun simctl openurl "$udid" 'activ://reset-password'
+            sleep 5
+            xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/GuestResetLink.png"
+            xcrun simctl openurl "$udid" 'https://activ.org.in/news'
+            sleep 6
+            xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/GuestNewsLink.png"
             capture_logs
             trap - EXIT
             xcrun simctl shutdown "$udid"
