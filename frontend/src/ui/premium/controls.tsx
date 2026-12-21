@@ -95,10 +95,11 @@ export function GradientButton({
   } else {
     body = (
       <View style={[s.btnShadow, { shadowColor: p.accent, backgroundColor: p.button[p.button.length - 1] }]}>
-        <LinearGradient colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.btn, { minHeight: height }]}>
+        <View style={[s.btn, { minHeight: height }]}>
+          <LinearGradient colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} pointerEvents="none" style={StyleSheet.absoluteFill} />
           <View pointerEvents="none" style={s.btnSheen} />
           {content}
-        </LinearGradient>
+        </View>
       </View>
     );
   }

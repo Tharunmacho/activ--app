@@ -655,9 +655,10 @@ export function PrimaryButton({ label, onPress, loading, disabled, icon, tone = 
     <Pressable onPress={onPress} disabled={off} style={style} {...a11y}>
       {({ pressed }) => (
         <View style={[s.btnShadow, { shadowColor: glow, backgroundColor: colors[colors.length - 1] }, (pressed || loading) && { opacity: 0.88 }]}>
-          <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.btn, { minHeight: height }]}>
+          <View style={[s.btn, { minHeight: height }]}>
+            <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} pointerEvents="none" style={StyleSheet.absoluteFill} />
             {inner('#FFFFFF')}
-          </LinearGradient>
+          </View>
         </View>
       )}
     </Pressable>
