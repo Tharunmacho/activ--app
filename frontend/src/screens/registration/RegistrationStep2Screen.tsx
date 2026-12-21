@@ -47,6 +47,8 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
   const fullName = String(params?.fullName || '');
   const email = String(params?.email || '');
   const phoneNumber = String(params?.phoneNumber || '');
+  // The member API stores Indian numbers nationally. Code delivery uses E.164.
+  const verificationPhone = /^\d{10}$/.test(phoneNumber) ? `+91${phoneNumber}` : phoneNumber;
   const whatsappNumber = String(params?.whatsappNumber || phoneNumber);
   const password = String(params?.password || '');
   const countryName = String(params?.countryName || '');
@@ -74,7 +76,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
       if (!status.data?.data?.available) {
         throw new Error('Registration verification is temporarily unavailable. Please try again later.');
       }
-      const res = await api.post('/auth/registration/challenges', { email, phone: phoneNumber });
+      const res = await api.post('/auth/registration/challenges', { email, phone: verificationPhone });
       const id = res.data?.data?.challengeId;
       if (!id) throw new Error('Verification could not be started. Please retry.');
       setChallengeId(id);
@@ -118,6 +120,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
     busy.current = true;
     setSubmitting(true);
 
+    let attemptedRegistration = false;
     try {
       let registrationProof = proof;
       if (!registrationProof) {
@@ -130,6 +133,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
         setProof(registrationProof);
       }
       await clearSession();
+      attemptedRegistration = true;
       const res = await api.post('/auth/register/verified', {
         registrationProof,
         fullName: fullName.trim(),
@@ -168,7 +172,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
         navigation.navigate('RegistrationStep1', { taken: /mobile/i.test(message) ? 'phoneNumber' : 'email' });
         return;
       }
-      if (err?.response?.status === 401) {
+      if (attemptedRegistration || err?.response?.status === 401) {
         setProof('');
         setChallengeId('');
         setEmailCode('');
@@ -189,7 +193,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
       footer={(
         <BottomActionBar>
           <PremiumFooter
-            secondaryLabel="Back"
+            secondaryLabel="Edit account details"
             onSecondary={() => navigation.goBack()}
             primaryLabel={challengeId ? 'Complete registration' : 'Send verification codes'}
             primaryIcon="how-to-reg"
@@ -224,7 +228,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
       )}
     >
       <FadeInUp delay={240} style={s.overlap}>
-        <PremiumSection icon="verified-user" title="Verify your contacts" subtitle={`Codes are sent to ${email} and to ${phoneNumber} on WhatsApp.`}>
+        <PremiumSection icon="verified-user" title="Verify your contacts" subtitle={`Codes are sent to ${email} and to ${verificationPhone} on WhatsApp. Choose Edit account details to change either address.`}>
           {challengeId ? (
             <>
               <PremiumInput label="Email code" value={emailCode} onChangeText={setEmailCode} keyboardType="number-pad" maxLength={6} editable={!submitting && !proof} />

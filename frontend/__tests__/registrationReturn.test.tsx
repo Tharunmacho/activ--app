@@ -13,7 +13,7 @@ jest.mock('../src/hooks/useRegionCascade', () => ({ __esModule: true, default: (
 
 test.each([null, { name: 'EventBooking', params: { eventId: 'fixture-event' } }])('registration resumes only an explicitly selected public action: %j', async resume => {
   jest.useFakeTimers();
-  (api.get as jest.Mock).mockResolvedValue({ data: { data: { available: true } } });
+  (api.get as jest.Mock).mockReset().mockResolvedValueOnce({ data: { data: { available: false } } }).mockResolvedValue({ data: { data: { available: true } } });
   (api.post as jest.Mock).mockReset()
     .mockRejectedValueOnce(new Error('Delivery temporarily unavailable'))
     .mockResolvedValueOnce({ data: { data: { challengeId: 'initial' } } })
@@ -28,10 +28,13 @@ test.each([null, { name: 'EventBooking', params: { eventId: 'fixture-event' } }]
     await act(async () => { tree = Renderer.create(<RegistrationStep2Screen navigation={navigation as any} route={{ params: { email: 'fixture@example.test', password: 'Fixture-only-123', fullName: 'Fixture Member', phoneNumber: '9000000001' } } as any} />); });
     const submit = () => act(async () => { await tree.root.findByType(PremiumFooter).props.onPrimary(); });
     await submit();
+    expect(api.post).not.toHaveBeenCalled();
+    await submit();
     expect(navigation.reset).not.toHaveBeenCalled();
     await submit();
     await submit();
     expect(api.post).toHaveBeenCalledTimes(2);
+    expect(api.post).toHaveBeenCalledWith('/auth/registration/challenges', { email: 'fixture@example.test', phone: '+919000000001' });
     const resend = tree.root.findAllByType(Notice).find(n => n.props.action === 'Resend codes')!;
     await act(async () => { await resend.props.onAction(); });
     for (const [label, code] of [['Email code', '111111'], ['WhatsApp code', '222222']]) {
@@ -41,7 +44,7 @@ test.each([null, { name: 'EventBooking', params: { eventId: 'fixture-event' } }]
     expect(navigation.reset).not.toHaveBeenCalled();
     await submit();
     expect(api.post).toHaveBeenCalledWith('/auth/registration/challenges/resent/verify', { emailCode: '111111', phoneCode: '222222' });
-    expect(api.post).toHaveBeenCalledWith('/auth/register/verified', expect.objectContaining({ registrationProof: 'fixture-proof' }));
+    expect(api.post).toHaveBeenCalledWith('/auth/register/verified', expect.objectContaining({ email: 'fixture@example.test', phoneNumber: '9000000001', registrationProof: 'fixture-proof' }));
     expect(navigation.reset).toHaveBeenCalledWith(resume
       ? { index: 1, routes: [{ name: 'MemberMain' }, resume] }
       : { index: 0, routes: [{ name: 'MemberMain' }] });
