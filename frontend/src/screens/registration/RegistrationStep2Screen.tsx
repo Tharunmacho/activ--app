@@ -1,11 +1,10 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import { AuthTitle } from '../auth/authKit';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Alert, StyleSheet, View, Platform } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types';
 import api from '../../services/api';
-import { ENDPOINTS } from '../../config/api.config';
 import { clearSession, sanitizeUser } from '../../services/session';
 import { takePublicAction } from '../../services/publicNavigation';
 import { useAuthStore } from '../../stores/exampleStore';
@@ -59,6 +58,37 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [challengeId, setChallengeId] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [phoneCode, setPhoneCode] = useState('');
+  const [proof, setProof] = useState('');
+  const busy = useRef(false);
+
+  const sendCodes = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setSubmitting(true);
+    setError('');
+    try {
+      const status = await api.get('/auth/registration/verification-status');
+      if (!status.data?.data?.available) {
+        throw new Error('Registration verification is temporarily unavailable. Please try again later.');
+      }
+      const res = await api.post('/auth/registration/challenges', { email, phone: phoneNumber });
+      const id = res.data?.data?.challengeId;
+      if (!id) throw new Error('Verification could not be started. Please retry.');
+      setChallengeId(id);
+      setEmailCode('');
+      setPhoneCode('');
+      setProof('');
+    } catch (err) {
+      setError(errorText(err, 'Could not send verification codes. Please retry.'));
+    } finally {
+      busy.current = false;
+      setSubmitting(false);
+    }
+  };
+
   const { login } = useAuthStore();
 
   const handleSubmit = async () => {
@@ -66,6 +96,15 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
       Alert.alert('Missing details', 'Full name, email and password are required. Please complete the account step.', [
         { text: 'Go back', onPress: () => navigation.goBack() },
       ]);
+      return;
+    }
+    if (busy.current) return;
+    if (!challengeId) {
+      await sendCodes();
+      return;
+    }
+    if (!proof && (!/^\d{6}$/.test(emailCode) || !/^\d{6}$/.test(phoneCode))) {
+      setError('Enter the six-digit codes from your email and WhatsApp.');
       return;
     }
     const trimmedPlace = (place || '').trim();
@@ -76,11 +115,23 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
     // No client-side region requirement, as on the website: the server
     // (regionService.validateRegion) decides, and answers in its own words.
     setError('');
+    busy.current = true;
     setSubmitting(true);
 
     try {
+      let registrationProof = proof;
+      if (!registrationProof) {
+        const verified = await api.post(
+          `/auth/registration/challenges/${encodeURIComponent(challengeId)}/verify`,
+          { emailCode, phoneCode },
+        );
+        registrationProof = verified.data?.data?.registrationProof;
+        if (!registrationProof) throw new Error('Verification failed. Please retry.');
+        setProof(registrationProof);
+      }
       await clearSession();
-      const res = await api.post(ENDPOINTS.AUTH.REGISTER, {
+      const res = await api.post('/auth/register/verified', {
+        registrationProof,
         fullName: fullName.trim(),
         email,
         password,
@@ -117,9 +168,16 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
         navigation.navigate('RegistrationStep1', { taken: /mobile/i.test(message) ? 'phoneNumber' : 'email' });
         return;
       }
+      if (err?.response?.status === 401) {
+        setProof('');
+        setChallengeId('');
+        setEmailCode('');
+        setPhoneCode('');
+      }
       if (err?.response?.status === 400) region.reload();
       setError(message);
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   };
@@ -133,7 +191,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
           <PremiumFooter
             secondaryLabel="Back"
             onSecondary={() => navigation.goBack()}
-            primaryLabel="Complete registration"
+            primaryLabel={challengeId ? 'Complete registration' : 'Send verification codes'}
             primaryIcon="how-to-reg"
             onPrimary={handleSubmit}
             loading={submitting}
@@ -166,6 +224,15 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
       )}
     >
       <FadeInUp delay={240} style={s.overlap}>
+        <PremiumSection icon="verified-user" title="Verify your contacts" subtitle={`Codes are sent to ${email} and to ${phoneNumber} on WhatsApp.`}>
+          {challengeId ? (
+            <>
+              <PremiumInput label="Email code" value={emailCode} onChangeText={setEmailCode} keyboardType="number-pad" maxLength={6} editable={!submitting && !proof} />
+              <PremiumInput label="WhatsApp code" value={phoneCode} onChangeText={setPhoneCode} keyboardType="number-pad" maxLength={6} editable={!submitting && !proof} />
+              <Notice kind="info" text="Use the latest codes from both messages." action="Resend codes" onAction={sendCodes} />
+            </>
+          ) : null}
+        </PremiumSection>
         {isAbroad ? (
           <PremiumSection icon="place" title="Your place" subtitle="Shown on your certificate and dashboard">
             {error ? <Notice kind="danger" text={error} style={s.notice} /> : null}
