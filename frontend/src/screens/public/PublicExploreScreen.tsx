@@ -1,5 +1,5 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
-import { AppearanceToggle } from '../../ui/AppearanceToggle';
+import { GuestAppearanceSelector } from '../../ui/AppearanceToggle';
 import EventFilters from '../../components/EventFilters';
 import { EMPTY_EVENT_FILTERS, matchesEventFilters } from '../../utils/eventFilters';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -119,7 +119,6 @@ export default function PublicExploreScreen({ navigation, route }: any) {
   }, [section, data, query, now, eventFilters]);
   const tab = TABS.find(item => item.key === section) || TABS[0];
   const compact = width < 360;
-  const compactHeader = width < 380;
   const ready = !loading && !error;
   const home = <View style={s.homeContent}>
     {loading && <View style={s.gutter}><CardSkeletons rows={2} variant="media" /></View>}
@@ -177,15 +176,15 @@ export default function PublicExploreScreen({ navigation, route }: any) {
           <View style={s.heroContent}>
             <View style={s.topbar}><BrandLogo size="sm" />
               <View style={s.headerActions}>
-              <AppearanceToggle glass />
               <PressableScale accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => { setNoticeId(undefined); setNotificationsOpen(true); }} contentStyle={[s.signIn, s.notificationButton]}>
                 <Icon name="notifications-none" size={23} color={PALETTE.white} />
               </PressableScale>
-              <PressableScale accessibilityRole="button" accessibilityLabel="Sign in" onPress={signIn} contentStyle={[s.signIn, compactHeader && s.notificationButton]}>
-                <Icon name="login" size={compactHeader ? 22 : 17} color={PALETTE.white} />{!compactHeader && <Text style={s.signInText} maxFontSizeMultiplier={1.2}>Sign in</Text>}
+              <PressableScale accessibilityRole="button" accessibilityLabel="Sign in" onPress={signIn} contentStyle={s.signIn}>
+                <Icon name="login" size={17} color={PALETTE.white} /><Text style={s.signInText}>Sign in</Text>
               </PressableScale>
               </View>
             </View>
+            <View style={{ alignItems: 'flex-end', marginTop: SPACE.sm }}><GuestAppearanceSelector glass /></View>
             <View style={s.heroRow}>
               <View style={s.heroText}><Text style={s.eyebrow}>{section === 'home' ? 'WELCOME TO ACTIV' : 'EXPLORE / ' + tab.label.toUpperCase()}</Text>
                 <Text style={[s.heroTitle, compact && s.heroTitleCompact]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>{tab.title}</Text>
@@ -228,12 +227,12 @@ export default function PublicExploreScreen({ navigation, route }: any) {
 }
 
 const s = StyleSheet.create({
-  headerActions: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: 8 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   notificationButton: { width: 44, height: 44, paddingHorizontal: 0, justifyContent: 'center', borderRadius: 22 },
   flex: { flex: 1, minWidth: 0 }, body: { flexGrow: 1, backgroundColor: PALETTE.canvas, paddingBottom: SPACE.sm },
   contentRow: { paddingHorizontal: SPACE.lg, gap: SPACE.md, paddingBottom: SPACE.md, alignItems: 'stretch' },
   gutter: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: SPACE.lg },
-  heroContent: { width: '100%', maxWidth: 680, alignSelf: 'center' }, topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm },
+  heroContent: { width: '100%', maxWidth: 680, alignSelf: 'center' }, topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md },
   signIn: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 15, borderRadius: 16, backgroundColor: BRAND.glass, borderWidth: 1, borderColor: BRAND.glassBorder },
   signInText: { color: PALETTE.white, fontSize: 13, fontWeight: '700' },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.lg }, heroText: { flex: 1, minWidth: 0 },
