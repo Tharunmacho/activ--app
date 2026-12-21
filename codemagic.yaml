@@ -81,9 +81,9 @@ workflows:
               xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "Activ"' --style compact > "$CM_BUILD_DIR/screenshots/Activ-runtime.log" || true
             }
             trap capture_logs EXIT
-            sleep 12
-            xcrun simctl openurl "$udid" "activ://events"
-            sleep 12
+            sleep 18
+            test -n "$(xcrun simctl spawn "$udid" launchctl list | awk '/UIKitApplication:in.activ.membership/ && $1 ~ /^[0-9]+$/ {print $1}')"
+            sleep 18
             xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/$model.png"
             capture_logs
             trap - EXIT
