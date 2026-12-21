@@ -117,6 +117,7 @@
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
+				AC7100FF0000000000000001 /* Verify Material Icons resource */,
 			);
 			buildRules = (
 			);
@@ -172,6 +173,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		AC7100FF0000000000000001 /* Verify Material Icons resource */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Verify Material Icons resource";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nsource_font=\"$SRCROOT/../node_modules/react-native-vector-icons/Fonts/MaterialIcons.ttf\"\nbundled_font=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/MaterialIcons.ttf\"\nif [ ! -f \"$bundled_font\" ]; then\n  cp \"$source_font\" \"$bundled_font\"\nfi\ncmp \"$source_font\" \"$bundled_font\"\n";
+		};
 		00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
