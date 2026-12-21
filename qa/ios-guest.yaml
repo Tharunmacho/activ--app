@@ -1,0 +1,37 @@
+appId: in.activ.membership
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Connect. Empower. Grow."
+    timeout: 30000
+- takeScreenshot: "Home"
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Events & programmes"
+    timeout: 30000
+- takeScreenshot: "Events"
+- tapOn: "Gallery"
+- extendedWaitUntil:
+    visible: "Community gallery"
+    timeout: 30000
+- takeScreenshot: "Gallery"
+- tapOn: "News"
+- extendedWaitUntil:
+    visible: "News from ACTIV"
+    timeout: 30000
+- takeScreenshot: "News"
+- tapOn: "Zones"
+- extendedWaitUntil:
+    visible: "Our zones & states"
+    timeout: 30000
+- takeScreenshot: "Zones"
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Create an account"
+    timeout: 30000
+- takeScreenshot: "Signin"
+- tapOn: "Create an account"
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 30000
+- takeScreenshot: "Createanaccount"

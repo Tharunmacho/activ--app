@@ -84,6 +84,15 @@ workflows:
             sleep 18
             sleep 18
             xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/$model.png"
+            (
+              set -eu
+              cd "$CM_BUILD_DIR/screenshots"
+              curl --fail --location --retry 3 -o /tmp/activ-maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip
+              echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  /tmp/activ-maestro.zip" | shasum -a 256 -c -
+              unzip -qo /tmp/activ-maestro.zip -d /tmp/activ-maestro
+              export MAESTRO_CLI_NO_ANALYTICS=1
+              /tmp/activ-maestro/maestro/bin/maestro --device "$udid" test --test-output-dir "$CM_BUILD_DIR/screenshots" "$CM_BUILD_DIR/qa/ios-guest.yaml"
+            ) > "$CM_BUILD_DIR/screenshots/guest-ui.log" 2>&1
             xcrun simctl openurl "$udid" 'activ://reset-password'
             sleep 5
             xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/GuestResetLink.png"
