@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import GradientSurface from '../GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import Svg, { Image as SvgImage } from 'react-native-svg';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SIZE, SPACE, Tone } from '../tokens';
 import { Avatar } from '../components';
@@ -371,15 +372,16 @@ export function BrandLogo({ size = 'md', variant = 'pill', style }: {
   const box: ViewStyle = variant === 'disc'
     ? { width: sm ? 56 : 76, height: sm ? 56 : 76, borderRadius: 40 }
     : { height: sm ? 36 : 44, paddingHorizontal: sm ? 12 : 16, borderRadius: 999 };
+  const wordmark = require('../../assets/images/activlogo.png');
   return (
-    <View style={[s.logoBox, box, style]}>
-      <Image
-        source={require('../../assets/images/activlogo.png')}
-        style={{ width: logoW, height: logoH }}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-        accessibilityLabel="ACTIV"
-      />
+    <View style={[s.logoBox, box, style]} accessible accessibilityRole="image" accessibilityLabel="ACTIV" accessibilityIgnoresInvertColors>
+      {Platform.OS === 'ios' && sm ? (
+        <Svg width={logoW} height={logoH} viewBox="0 0 899 277">
+          <SvgImage href={wordmark} width={899} height={277} preserveAspectRatio="xMidYMid meet" />
+        </Svg>
+      ) : (
+        <Image source={wordmark} style={{ width: logoW, height: logoH }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      )}
     </View>
   );
 }
