@@ -1,40 +1,41 @@
-workflows:
-  ios-release:
-    name: ACTIV iOS Release
+
+  store-screenshots:
+    name: Capture iOS listing screenshots
     instance_type: mac_mini_m2
     working_directory: frontend
-    integrations:
-      app_store_connect: ACTIV
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: store/ios-screenshots
+          include: true
     environment:
       groups:
         - activ_ios
       node: '22'
       xcode: latest
-      cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: in.activ.membership
     scripts:
-      - name: Restore Firebase configuration
+      - name: Prepare app and pods
         script: |
           set -eu
-          printf '%s' "${GOOGLE_SERVICE_INFO_PLIST_BASE64:?Set the Firebase plist variable in Codemagic}" | base64 -D > ios/Activ/GoogleService-Info.plist
-          test "$(/usr/libexec/PlistBuddy -c 'Print BUNDLE_ID' ios/Activ/GoogleService-Info.plist)" = in.activ.membership
-      - name: Install JavaScript dependencies
-        script: npm ci --legacy-peer-deps
-      - name: Install CocoaPods dependencies
-        script: cd ios && pod install
-      - name: Apply signing profiles
-        script: xcode-project use-profiles
-      - name: Archive and export the signed app
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 -D > ios/Activ/GoogleService-Info.plist
+          npm ci --legacy-peer-deps
+          cd ios && pod install
+      - name: Capture ACTIV on iPhone and iPad
         script: |
+          set -eu
           cd ios
-          agvtool new-version -all "$PROJECT_BUILD_NUMBER"
-          set -o pipefail
-          xcode-project build-ipa --workspace Activ.xcworkspace --scheme Activ --disable-xcpretty 2>&1 | tee archive.log
+          xcodebuild -workspace Activ.xcworkspace -scheme Activ -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/activ-sim CODE_SIGNING_ALLOWED=NO build > /tmp/activ-compile.log || { tail -100 /tmp/activ-compile.log; exit 1; }
+          mkdir -p "$CM_BUILD_DIR/screenshots"
+          for model in 'Pro Max' 'iPad Pro 13'; do
+            udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for devices in json.load(sys.stdin)["devices"].values() for d in devices if sys.argv[1] in d["name"]))' "$model")
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl install "$udid" /tmp/activ-sim/Build/Products/Release-iphonesimulator/Activ.app
+            xcrun simctl launch "$udid" in.activ.membership
+            sleep 20
+            xcrun simctl io "$udid" screenshot "$CM_BUILD_DIR/screenshots/$model.png"
+            xcrun simctl shutdown "$udid"
+          done
     artifacts:
-      - $CM_BUILD_DIR/frontend/ios/build/ios/ipa/*.ipa
-      - $CM_BUILD_DIR/frontend/ios/archive.log
-    publishing:
-      app_store_connect:
-        auth: integration
+      - $CM_BUILD_DIR/screenshots/*.png
