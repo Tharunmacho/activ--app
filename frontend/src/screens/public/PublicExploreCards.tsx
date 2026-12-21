@@ -2,7 +2,7 @@ import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FitImage } from '../../ui/FitImage';
-import LinearGradient from 'react-native-linear-gradient';
+import GradientSurface from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { BRAND, PALETTE, SPACE, PressableScale, SurfaceCard } from '../../ui';
 import { resolveMediaUrl } from '../../config/api.config';
@@ -22,9 +22,9 @@ function EventDate({ value }: { value: any }) {
   const s = useLegacyAppearance(legacyAppearance_s);
   const BRAND = useLegacyAppearance(legacyAppearance_BRAND);
   return <View style={s.dateShadow} accessibilityLabel={calendar(value, { day: 'numeric', month: 'long', year: 'numeric' }) || 'Date to be announced'}>
-    <LinearGradient colors={[BRAND.blue900, BRAND.blue]} style={s.dateMonthBand}>
+    <GradientSurface colors={[BRAND.blue900, BRAND.blue]} style={s.dateMonthBand}>
       <Text style={s.dateMonth}>{calendar(value, { month: 'short' }).toUpperCase() || 'DATE'}</Text>
-    </LinearGradient>
+    </GradientSurface>
     <View style={s.dateBody}>
       <Text style={[s.dateDay, !date(value) && s.datePending]}>{calendar(value, { day: '2-digit' }) || 'TBC'}</Text>
       {!!date(value) && <Text style={s.dateYear}>{calendar(value, { year: 'numeric' })}</Text>}
@@ -66,13 +66,13 @@ export function PublicContentCard({ item, kind, openPage }: { item: any; kind: C
       <View style={s.placeholderIcon}><Icon name={kind === 'events' ? 'event' : kind === 'news' ? 'article' : 'photo-library'} size={25} color={BRAND.blue} /></View>
       <Text style={s.placeholderText}>{kind === 'events' ? 'ACTIV event' : kind === 'news' ? 'Association news' : 'Community gallery'}</Text>
     </View>}
-    {kind === 'events' ? <LinearGradient colors={[PALETTE.blueSoft, PALETTE.card]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.eventHeader}>
+    {kind === 'events' ? <GradientSurface colors={[PALETTE.blueSoft, PALETTE.card]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.eventHeader}>
       <EventDate value={item.startAt} />
       <View style={s.eventIntro}>
         <View style={s.category}><View style={s.dot} /><Text style={s.categoryText}>{publicText(item.category) || 'Upcoming event'}</Text></View>
         <Text style={s.title} numberOfLines={3}>{title}</Text>
       </View>
-    </LinearGradient> : null}
+    </GradientSurface> : null}
     <View style={s.body}>
       {kind !== 'events' && <>
         {!!item.category && <Text style={s.kicker}>{publicText(item.category)}</Text>}

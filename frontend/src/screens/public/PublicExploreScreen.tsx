@@ -5,7 +5,7 @@ import { EMPTY_EVENT_FILTERS, matchesEventFilters } from '../../utils/eventFilte
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, FlatList, Keyboard, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import GradientSurface from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   BRAND, PALETTE, SPACE, BrandFrame, BrandHeaderBlock, BrandLogo, CardSkeletons, PREMIUM_OVERLAP,
@@ -132,7 +132,7 @@ export default function PublicExploreScreen({ navigation, route }: any) {
     <ExploreActiv navigation={navigation} sections={['nav']} content={data} publicAccess onOpenPage={openPage} />
     <View style={s.gutter}>
     <SurfaceCard padded={false} style={s.joinCard}>
-        <LinearGradient colors={[BRAND.navyDeep, BRAND.blue900]} style={s.joinInner}>
+        <GradientSurface colors={[BRAND.navyDeep, BRAND.blue900]} style={s.joinInner}>
           <View style={s.joinOrb} />
           <View style={s.joinHeading}>
             <View style={s.flex}><Text style={s.joinEyebrow}>GROW WITH ACTIV</Text>
@@ -144,7 +144,7 @@ export default function PublicExploreScreen({ navigation, route }: any) {
           <PressableScale onPress={() => openPage(WEBSITE_PATHS.membership, 'Membership')} accessibilityRole="link" accessibilityLabel="Discover membership benefits" contentStyle={s.joinBenefits}>
             <Text style={s.joinBenefitsText}>Discover membership benefits</Text><Icon name="arrow-forward" size={14} color={BRAND.onBrandSoft} />
           </PressableScale>
-        </LinearGradient>
+        </GradientSurface>
     </SurfaceCard>
     </View>
     <ExploreActiv navigation={navigation} sections={['contact']} publicAccess refreshKey={contactRefresh} />
@@ -154,14 +154,14 @@ export default function PublicExploreScreen({ navigation, route }: any) {
     paddingBottom: Math.max(insets.bottom, 8),
     paddingLeft: Math.max(insets.left, 12), paddingRight: Math.max(insets.right, 12),
   }]}>
-    <LinearGradient colors={[BRAND.navy, BRAND.blue900, '#234DB3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.tabRow}>{TABS.map(item => {
+    <GradientSurface colors={[BRAND.navy, BRAND.blue900, '#234DB3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.tabRow}>{TABS.map(item => {
       const selected = section === item.key;
       return <PressableScale key={item.key} onPress={() => switchTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label}
         accessibilityState={{ selected }} style={s.tab} contentStyle={[s.tabContent, selected && s.tabContentSelected]}>
         <View style={s.tabIcon}><Icon name={item.icon} size={24} color={selected ? BRAND.blue900 : '#DCE8FF'} /></View>
         <Text style={[s.tabText, selected && s.tabTextSelected]} numberOfLines={2} maxFontSizeMultiplier={1.5}>{item.label}</Text>
       </PressableScale>;
-    })}</LinearGradient>
+    })}</GradientSurface>
   </View>;
 
   return <BrandFrame footer={tabs}>

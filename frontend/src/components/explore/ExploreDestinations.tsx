@@ -1,7 +1,7 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import GradientSurface from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { BRAND, PALETTE, SPACE, PremiumSelect, PressableScale, SurfaceCard } from '../../ui';
 import { WEBSITE_PATHS } from '../../config/website.config';
@@ -57,7 +57,7 @@ export function ExploreSchemes({ openPage }: { openPage: OpenPage }) {
       { title: 'State schemes', path: '/schemes/state', detail: 'In your state', colors: ['#1C2E68', '#3577DA'] },
     ].map(item => <SurfaceCard key={item.path} padded={false} style={s.schemeCard} contentStyle={s.schemeInner}
       accessibilityLabel={'Explore ' + item.title.toLowerCase()} onPress={() => openPage(item.path, item.title)}>
-      <LinearGradient colors={item.colors} style={s.bannerArt}><Icon name="account-balance" size={26} color={PALETTE.white} /></LinearGradient>
+      <GradientSurface colors={item.colors} style={s.bannerArt}><Icon name="account-balance" size={26} color={PALETTE.white} /></GradientSurface>
       <Text style={s.schemeTitle}>{item.title}</Text><Text style={s.bannerCopy}>{item.detail}</Text>
       <Icon name="arrow-forward" size={18} color={BRAND.blue} style={s.schemeArrow} />
     </SurfaceCard>)}</View>
@@ -113,10 +113,10 @@ export function ExploreZones({ zones, openPage, onSeeAll, variant = 'directory' 
         return <PressableScale key={item.slug || 'all'} onPress={() => { setZoneSlug(item.slug); setStateSlug(''); }}
           accessibilityRole="button" accessibilityLabel={'Filter by ' + item.label} accessibilityState={{ selected: active }}
           contentStyle={[s.zoneFilterFrame, { borderColor: active ? colors[0] : 'transparent' }]}>
-          <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.zoneFilter}>
+          <GradientSurface colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.zoneFilter}>
             <Icon name={active ? 'check-circle' : item.slug ? 'map' : 'public'} size={17} color={PALETTE.white} />
             <Text style={s.zoneFilterText}>{item.label}</Text>
-          </LinearGradient>
+          </GradientSurface>
         </PressableScale>;
       })}
     </ScrollView>
@@ -184,7 +184,7 @@ function ZoneDirectoryCard({ title, eyebrow, description, icon, tone, colors, ac
   const s = useLegacyAppearance(legacyAppearance_s);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
   return <View style={{ width }}><SurfaceCard padded={false} stretch contentStyle={s.directoryCard} accessibilityLabel={accessibilityLabel} onPress={onPress}>
-    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.directoryCardBody}>
+    <GradientSurface colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.directoryCardBody}>
       <View style={s.directoryCardHeading}>
         <View style={s.directoryIcon}><Icon name={icon} size={25} color={PALETTE.white} /></View>
         <View style={s.directoryCardText}>
@@ -193,7 +193,7 @@ function ZoneDirectoryCard({ title, eyebrow, description, icon, tone, colors, ac
         </View>
       </View>
       <Text style={s.directoryDescription}>{description}</Text>
-    </LinearGradient>
+    </GradientSurface>
     <View style={[s.directoryFooter, { backgroundColor: tone.iconBackground, borderTopColor: tone.border }]}>
       {!!count && <Text style={s.directoryCount}>{count}</Text>}
       <View style={[s.directoryAction, { backgroundColor: tone.background }]}>

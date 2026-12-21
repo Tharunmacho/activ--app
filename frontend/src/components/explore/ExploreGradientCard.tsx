@@ -1,7 +1,7 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import GradientSurface from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { PressableScale, SiteArt, type SiteArtKind } from '../../ui';
 
@@ -20,7 +20,7 @@ export function ExploreGradientCard({ title, description, colors, art, icon, cap
   return <PressableScale onPress={onPress} style={{ width, flexShrink: 0 }} scaleTo={0.95}
     contentStyle={[s.shadow, { shadowColor: colors[0], backgroundColor: colors[0] }]}
     accessibilityRole="button" accessibilityLabel={accessibilityLabel || `${title}. ${description}`}>
-    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.card}>
+    <GradientSurface colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.card}>
       <View pointerEvents="none" style={s.orb} />
       <View style={s.head}>
         {art ? <SiteArt kind={art} size={40} /> : <View style={s.icon}><Icon name={icon || 'explore'} size={32} color="#FFFFFF" /></View>}
@@ -29,7 +29,7 @@ export function ExploreGradientCard({ title, description, colors, art, icon, cap
       <Text style={s.title}>{title}</Text>
       <Text style={s.description}>{description}</Text>
       {!!caption && <Text style={s.caption}>{caption}</Text>}
-    </LinearGradient>
+    </GradientSurface>
   </PressableScale>;
 }
 

@@ -20,7 +20,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import GradientSurface from '../GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SIZE, SPACE, Tone } from '../tokens';
@@ -96,7 +96,7 @@ export function GradientButton({
     body = (
       <View style={[s.btnShadow, { shadowColor: p.accent, backgroundColor: p.button[p.button.length - 1] }]}>
         <View style={[s.btn, { minHeight: height }]}>
-          <LinearGradient colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} pointerEvents="none" style={StyleSheet.absoluteFill} />
+          <GradientSurface colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} pointerEvents="none" style={StyleSheet.absoluteFill} />
           <View pointerEvents="none" style={s.btnSheen} />
           {content}
         </View>
@@ -319,9 +319,9 @@ export function PortalSwitchCard({
           disabled && s.dim,
         ]}
       >
-        <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.portalTile}>
+        <GradientSurface colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.portalTile}>
           <Icon name={icon} size={22} color={PALETTE.white} />
-        </LinearGradient>
+        </GradientSurface>
         <View style={s.portalBody}>
           <Text style={s.portalQuestion} numberOfLines={1} maxFontSizeMultiplier={1.25}>{question}</Text>
           <Text style={[s.portalAction, { color: accentDark }]} numberOfLines={1} maxFontSizeMultiplier={1.25}>{action}</Text>
@@ -442,9 +442,9 @@ export function PremiumSection({ icon, title, subtitle, children, style, tone = 
   return (
     <View style={[s.section, { shadowColor: p.shadow }, style]}>
       <View style={s.sectionHead}>
-        <LinearGradient colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.sectionIcon}>
+        <GradientSurface colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.sectionIcon}>
           <Icon name={icon} size={SIZE.icon} color={PALETTE.white} />
-        </LinearGradient>
+        </GradientSurface>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.sectionTitle} accessibilityRole="header" maxFontSizeMultiplier={CAP}>{title}</Text>
           {subtitle ? <Text style={s.sectionSub} maxFontSizeMultiplier={CAP}>{subtitle}</Text> : null}
@@ -461,9 +461,9 @@ export function PremiumDivider({ label, style }: { label: string; style?: StyleP
   const s = useThemeStyles(makeStyles);
   return (
     <View style={[s.dividerRow, style]}>
-      <LinearGradient colors={['rgba(203,213,225,0)', PALETTE.borderStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.dividerLine} />
+      <GradientSurface colors={['rgba(203,213,225,0)', PALETTE.borderStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.dividerLine} />
       <Text style={s.dividerText} maxFontSizeMultiplier={CAP}>{label}</Text>
-      <LinearGradient colors={[PALETTE.borderStrong, 'rgba(203,213,225,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.dividerLine} />
+      <GradientSurface colors={[PALETTE.borderStrong, 'rgba(203,213,225,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.dividerLine} />
     </View>
   );
 }
@@ -662,14 +662,14 @@ export function PremiumSelect({
         {valueEmoji ? (
           <Text style={s.emoji} maxFontSizeMultiplier={1.2}>{valueEmoji}</Text>
         ) : icon && iconBadge ? (
-          <LinearGradient
+          <GradientSurface
             colors={disabled ? [PALETTE.textFaint, PALETTE.textMuted] : p.button}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[s.iconBadge, !disabled && { shadowColor: p.shadow }]}
           >
             <Icon name={icon} size={17} color={PALETTE.white} />
-          </LinearGradient>
+          </GradientSurface>
         ) : icon ? (
           <Icon name={icon} size={SIZE.icon} color={open ? p.accent : PALETTE.textMuted} style={{ marginRight: SPACE.sm + 2 }} />
         ) : null}
@@ -773,7 +773,7 @@ export function GradientAvatar({ name, uri, size = 56, tone = 'member', ring = t
   const dotColor = status === 'online' ? PALETTE.green : status === 'pending' ? PALETTE.amber : p.accent;
   return (
     <View style={[{ width: outer, height: outer }, style]}>
-      <LinearGradient
+      <GradientSurface
         colors={ring ? [p.glow, p.accent, p.accentDark] : ['transparent', 'transparent']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -782,7 +782,7 @@ export function GradientAvatar({ name, uri, size = 56, tone = 'member', ring = t
         <View style={{ padding: gap, borderRadius: outer / 2, backgroundColor: PALETTE.card }}>
           <Avatar name={name} uri={uri} size={inner} color={p.accentDark} bg={p.accentSoft} />
         </View>
-      </LinearGradient>
+      </GradientSurface>
       {status ? (
         <View style={[s.avatarDot, { width: dot, height: dot, borderRadius: dot / 2, backgroundColor: dotColor }]}>
           {status === 'verified' ? <Icon name="check" size={Math.round(dot * 0.7)} color={PALETTE.white} /> : null}
