@@ -24,5 +24,5 @@ test('handles loading, cancelled save, old binaries and storage failure honestly
   native.NativeModules.ReportExport.savePdf.mockRejectedValue(new Error('Storage full'));
   await expect(saveCertificatePdf({} as native.View, 'certificate')).rejects.toThrow('Storage full');
   delete native.NativeModules.ReportExport;
-  await expect(saveCertificatePdf({} as native.View, 'certificate')).rejects.toThrow('latest ACTIV Android app');
+  await expect(saveCertificatePdf({} as native.View, 'certificate')).rejects.toThrow('Update ACTIV to the latest version');
 });

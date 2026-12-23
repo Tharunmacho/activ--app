@@ -10,6 +10,8 @@ import { Linking, Platform } from 'react-native';
 /** Member directory, messages, ACTIV Network, trust list, analytics, extra listings. */
 export const hasPaidNetwork = (): boolean => true;
 export const hasLifetimeRequest = (): boolean => true;
+/** Memberships and company listings are bought through the App Store on iPhone. */
+export const paysWithAppStore = (orderType?: string): boolean => Platform.OS === 'ios' && orderType !== 'event_booking';
 export const donatesInApp = (): boolean => Platform.OS !== 'ios';
 /** A paid online event is a digital service (3.1.3(d)); venue events are not. */
 export const canBookPaidEvent = (event: any): boolean =>

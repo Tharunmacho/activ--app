@@ -8,6 +8,8 @@ import PaymentCheckoutScreen from '../src/screens/payment/PaymentCheckoutScreen'
 import { startHostedPayment, payMembershipMock } from '../src/services/paymentFlow';
 import { getUpgradePlans } from '../src/services/paymentFlow';
 
+// The Instamojo checkout: Android always, iPhone for event seats. App Store: appStorePay.test.
+jest.mock('../src/config/storeFeatures', () => ({ ...jest.requireActual('../src/config/storeFeatures'), paysWithAppStore: () => false }));
 jest.mock('@react-navigation/native', () => {
   const ReactLib = require('react');
   return { useFocusEffect: (cb: () => any) => ReactLib.useEffect(() => cb(), [cb]) };

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AC7100010000000000000003 /* ActivStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7100010000000000000004 /* ActivStore.swift */; };
+		AC7100010000000000000005 /* ActivStoreBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = AC7100010000000000000006 /* ActivStoreBridge.m */; };
 		AC7100010000000000000001 /* ReportExport.mm in Sources */ = {isa = PBXBuildFile; fileRef = AC7100010000000000000002 /* ReportExport.mm */; };
 		AC7100020000000000000001 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = AC7100020000000000000002 /* GoogleService-Info.plist */; };
 		0C80B921A6F3F58F76C31292 /* libPods-Activ.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-Activ.a */; };
@@ -16,6 +18,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		AC7100010000000000000004 /* ActivStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activ/ActivStore.swift; sourceTree = "<group>"; };
+		AC7100010000000000000006 /* ActivStoreBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Activ/ActivStoreBridge.m; sourceTree = "<group>"; };
 		AC7100010000000000000002 /* ReportExport.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Activ/ReportExport.mm; sourceTree = "<group>"; };
 		AC7100020000000000000002 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Activ/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* Activ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Activ.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -48,6 +52,8 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				AC7100010000000000000002 /* ReportExport.mm */,
+				AC7100010000000000000004 /* ActivStore.swift */,
+				AC7100010000000000000006 /* ActivStoreBridge.m */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AC7100020000000000000002 /* GoogleService-Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
@@ -263,6 +269,8 @@
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				AC7100010000000000000001 /* ReportExport.mm in Sources */,
+				AC7100010000000000000003 /* ActivStore.swift in Sources */,
+				AC7100010000000000000005 /* ActivStoreBridge.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

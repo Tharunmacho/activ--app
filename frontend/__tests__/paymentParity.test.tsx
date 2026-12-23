@@ -24,6 +24,8 @@ let mockGift: any;
 let mockOrderReply: any;
 let mockDeferred: null | ((url: string) => Promise<any>) = null;
 const mockSelectCompany = jest.fn();
+// The Instamojo checkout: Android always, iPhone for event seats. App Store: appStorePay.test.
+jest.mock('../src/config/storeFeatures', () => ({ ...jest.requireActual('../src/config/storeFeatures'), paysWithAppStore: () => false }));
 jest.mock('../src/stores/exampleStore', () => ({ useAuthStore: (select: any) => select({ isAuthenticated: mockSignedIn }) }));
 jest.mock('../src/stores/activeCompanyStore', () => ({
   useActiveCompanyStore: { getState: () => ({ loadCompanies: async () => [{ _id: 'company-one' }], setActiveCompany: mockSelectCompany }) },

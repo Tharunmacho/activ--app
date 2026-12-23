@@ -139,7 +139,7 @@ const MemberCertificateScreen = ({ navigation, route }: any) => {
     setSavingPdf(true);
     try {
       const saved = await saveCertificatePdf(pdfRef.current, `ACTIV-${kind}-${cert.reference || 'certificate'}.pdf`);
-      if (saved) Alert.alert('PDF saved', 'Your certificate has been saved in Downloads on this device.');
+      if (saved) Alert.alert('PDF saved', Platform.OS === 'ios' ? 'Your certificate has been saved.' : 'Your certificate has been saved in Downloads on this device.');
     } catch (err) {
       Alert.alert('PDF could not be saved', errorText(err, 'Please try again.'));
     } finally {
@@ -248,8 +248,8 @@ const MemberCertificateScreen = ({ navigation, route }: any) => {
       header={header}
       onRefresh={() => load('refresh')}
       refreshing={refreshing}
-      footer={Platform.OS === 'ios' ? undefined : (
-        <BottomActionBar note="Your PDF saves directly to Downloads on this device.">
+      footer={(
+        <BottomActionBar note={Platform.OS === 'ios' ? 'Choose where to save your PDF.' : 'Your PDF saves directly to Downloads on this device.'}>
           <GradientButton label="Download PDF" icon="download" onPress={downloadPdf} loading={savingPdf} disabled={refreshing} style={s.grow} />
         </BottomActionBar>
       )}

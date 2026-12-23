@@ -1,6 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import { membershipValidityLabel } from '../../utils/membershipDates';
-import { hasPaidNetwork } from '../../config/storeFeatures';
+import { hasPaidNetwork, paysWithAppStore } from '../../config/storeFeatures';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, Alert } from 'react-native';
@@ -492,7 +492,7 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
       ) : null}
 
       <SurfaceCard style={[s.gutter, { marginTop: SPACE.sm }]}>
-        <TrustLine icon="lock" tone="green" text="Payments are processed securely by Instamojo. ACTIV never sees your card or UPI details." />
+        <TrustLine icon="lock" tone="green" text={paysWithAppStore() ? 'Payments are processed securely by the App Store. ACTIV never sees your payment details.' : 'Payments are processed securely by Instamojo. ACTIV never sees your card or UPI details.'} />
         <TrustLine icon="receipt-long" text="You get a receipt and your ACTIV Member ID the moment the payment is confirmed." style={{ marginTop: SPACE.md }} />
       </SurfaceCard>
     </PremiumPage>

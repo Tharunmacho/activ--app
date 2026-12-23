@@ -1,4 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
+import { paysWithAppStore } from '../../config/storeFeatures';
+import { AppStoreOrder, createAppStoreOrder, payWithAppStore, recoverPurchases, storeError, storeErrorText } from '../../services/appStorePay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api, { getAuthToken, getUserRole } from '../../services/api';
 import { View, Text, StyleSheet, Linking, Alert, BackHandler } from 'react-native';
@@ -43,6 +45,7 @@ try {
  *     closed and PaymentResult asks the server what happened — the address
  *     bar is never trusted. "Open in browser" is the fallback, followed by a
  *     status check.
+ *   iPhone membership / company listing: Apple In-App Purchase (services/appStorePay.ts).
  *   mock (dev servers only, refused in production):
  *     membership  POST /payment/order → /payment/mock-authorize → /payment/complete
  *     booking     POST /event-bookings/:ref/authorize → /event-bookings/:ref/pay
@@ -80,6 +83,9 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
   const [orderId, setOrderId] = useState('');
   const [amount, setAmount] = useState<number | null>(null);
   const [planName, setPlanName] = useState('');
+
+  const appStore = paysWithAppStore(orderType);
+  const [appStoreOrder, setAppStoreOrder] = useState<AppStoreOrder | null>(null);
 
   const handedOff = useRef(false);
   const currentOrderId = useRef('');
@@ -135,6 +141,21 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
       setError('Choose the company to publish first.'); setPhase('error'); inFlight.current = false; return;
     }
     try {
+      if (appStore) {
+        // Money already taken is confirmed first; a second purchase is never offered over it.
+        const { recovered, waiting } = await recoverPurchases();
+        if (!isCurrent()) return;
+        if (recovered) { navigation.replace(orderType === 'company_listing' ? 'ManageCompanies' : 'PaymentSuccess', {}); return; }
+        if (waiting) throw storeError('Your earlier App Store payment is still being confirmed. Please try again in a moment. You will not be charged twice.');
+        if (resumeOrderId) { currentOrderId.current = resumeOrderId; goResult(); return; }
+        const order = await createAppStoreOrder(orderType === 'company_listing'
+          ? { companyId } : { planId, applicationId: applicationId || undefined, upgrade, commencementYear });
+        if (!isCurrent()) return;
+        currentOrderId.current = order.orderId;
+        setAppStoreOrder(order); setPlanName(order.planName);
+        setPhase('confirm');
+        return;
+      }
       const previous = resumeOrderId ? await getPendingPayment('payment', resumeOrderId) : await findPendingCheckout(context);
       if (!isCurrent()) return;
       if (resumeOrderId && (!previous || !sameCheckout(previous, context))) {
@@ -193,12 +214,12 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
       }
     } catch (err) {
       if (!isCurrent()) return;
-      setError(errorText(err, 'The payment could not be started. Please try again.'));
+      setError(storeErrorText(err, 'The payment could not be started. Please try again.'));
       setPhase('error');
     } finally {
       if (startVersion.current === version) inFlight.current = false;
     }
-  }, [orderType, companyId, planId, bookingRef, applicationId, upgrade, commencementYear, context, goResult, resumeOrderId]);
+  }, [orderType, companyId, planId, bookingRef, applicationId, upgrade, commencementYear, context, goResult, resumeOrderId, appStore, navigation]);
 
   useEffect(() => {
     mounted.current = true; start();
@@ -246,6 +267,25 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
       }
     } catch (err) {
       setError(errorText(err, 'The payment did not go through.'));
+      setPhase('error');
+    } finally {
+      inFlight.current = false;
+    }
+  };
+
+  const payAppStore = async () => {
+    if (inFlight.current || !appStoreOrder) return;
+    inFlight.current = true;
+    setPhase('paying');
+    try {
+      const outcome = await payWithAppStore(appStoreOrder);
+      if (!mounted.current) return;
+      if (outcome === 'paid') { goResult(); return; }
+      setPhase('confirm');
+      if (outcome === 'pending') Alert.alert('Waiting for approval', 'The App Store is still processing this payment. Your membership is updated when it is approved. Please do not pay again.');
+    } catch (err) {
+      if (!mounted.current) return;
+      setError(storeErrorText(err, 'The payment did not go through.'));
       setPhase('error');
     } finally {
       inFlight.current = false;
@@ -305,7 +345,7 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
           <SurfaceCard style={s.gutter}>
             {[
               { icon: 'lock', text: 'Your order uses ACTIV’s current price for this payment.', done: true },
-              { icon: 'credit-card', text: 'Card, UPI and net banking are handled by Instamojo.', done: !preparing },
+              { icon: 'credit-card', text: appStore ? 'Payment is handled by the App Store.' : 'Card, UPI and net banking are handled by Instamojo.', done: !preparing },
               { icon: 'receipt-long', text: 'Your receipt appears the moment the payment is confirmed.', done: false },
             ].map((row, i) => (
               <View key={row.icon} style={[s.stepRow, i > 0 && { marginTop: SPACE.md }]}>
@@ -395,8 +435,8 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
     );
   }
 
-  /* ---------------------------------------------------------------- confirm (mock mode, dev servers) */
-  const amountText = money(amount);
+  /* ---------------------------------------------------------------- confirm (App Store, or mock mode on dev servers) */
+  const amountText = appStore ? appStoreOrder?.displayPrice || '—' : money(amount);
   return (
     <PremiumPage
       header={(
@@ -410,22 +450,22 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
         >
           <HeaderStatRow>
             <HeaderStat icon="payments" value={amountText} label="Amount due" />
-            <HeaderStat icon="verified-user" value="Secure" label="Server-priced" />
+            <HeaderStat icon="verified-user" value="Secure" label={appStore ? 'App Store' : 'Server-priced'} />
           </HeaderStatRow>
         </PremiumPageHeader>
       )}
       footer={(
-        <BottomActionBar note="The amount is set by ACTIV's server.">
-          <GradientButton label={`Pay ${amountText === '—' ? '' : amountText}`.trim()} icon="lock" onPress={payMock} style={s.flex} />
+        <BottomActionBar note={appStore ? 'You confirm the payment with your Apple Account.' : "The amount is set by ACTIV's server."}>
+          <GradientButton label={`Pay ${amountText === '—' ? '' : amountText}`.trim()} icon="lock" onPress={appStore ? payAppStore : payMock} style={s.flex} />
         </BottomActionBar>
       )}
     >
       <Overlap>
-        <Notice kind="warning" icon="science" style={s.notice} text={`Test mode (${config?.provider || 'mock'}): this server takes no real money. Production uses Instamojo.`} />
+        {appStore ? null : <Notice kind="warning" icon="science" style={s.notice} text={`Test mode (${config?.provider || 'mock'}): this server takes no real money. Production uses Instamojo.`} />}
         <GroupTitle title="Order summary" style={{ marginTop: SPACE.sm }} />
         <SurfaceCard style={s.gutter}>
           {orderType === 'event_booking' ? <ReceiptLine label="Booking" value={bookingRef} /> : <ReceiptLine label={orderType === 'company_listing' ? 'Company' : 'Plan'} value={planName || planId} />}
-          <ReceiptLine label="Charged by" value="ACTIV" />
+          <ReceiptLine label="Charged by" value={appStore ? 'App Store' : 'ACTIV'} />
           <TotalBar label="Amount" value={amountText} />
           <View style={s.trustGap} />
           <TrustLine icon="lock" tone="green" text="Review the current amount before confirming your payment." />

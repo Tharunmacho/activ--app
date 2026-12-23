@@ -1,5 +1,6 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
-import { hasPaidNetwork } from '../../../config/storeFeatures';
+import { hasPaidNetwork, paysWithAppStore } from '../../../config/storeFeatures';
+import { recoverPurchases } from '../../../services/appStorePay';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Linking, Alert, ScrollView, Share } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -238,6 +239,8 @@ const DashboardScreen = ({ navigation }: any) => {
     load();
     let cancelled = false;
     feedUnreadCount().then((n) => { if (!cancelled) setBell(n); });
+    // An App Store payment approved or interrupted earlier activates here.
+    if (paysWithAppStore()) recoverPurchases().then((r) => { if (!cancelled && r.recovered) load(); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [load]));
 

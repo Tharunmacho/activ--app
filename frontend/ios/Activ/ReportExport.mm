@@ -64,6 +64,30 @@ RCT_REMAP_METHOD(saveSpreadsheet, saveSpreadsheet:(NSString *)filename base64:(N
   [self exportData:data filename:filename resolver:resolve rejecter:reject];
 }
 
+// One A4 page holding the certificate view, whole and centred.
+RCT_REMAP_METHOD(savePdf, savePdf:(NSString *)filename tag:(double)tag
+                 resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+{
+  UIView *view = [RCTKeyWindow() viewWithTag:(NSInteger)tag];
+  CGSize size = view.bounds.size;
+  if (tag <= 0 || size.width < 1 || size.height < 1) {
+    reject(@"EXPORT_FAILED", @"Wait for the certificate to finish loading, then try again.", nil);
+    return;
+  }
+  CGRect page = CGRectMake(0, 0, 595, 842);
+  CGFloat scale = MIN(page.size.width / size.width, page.size.height / size.height);
+  UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+  format.scale = MAX(3, UIScreen.mainScreen.scale);
+  UIImage *image = [[[UIGraphicsImageRenderer alloc] initWithSize:size format:format] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+    [view.layer renderInContext:context.CGContext];
+  }];
+  NSData *data = [[[UIGraphicsPDFRenderer alloc] initWithBounds:page] PDFDataWithActions:^(UIGraphicsPDFRendererContext *context) {
+    [context beginPage];
+    [image drawInRect:CGRectMake((page.size.width - size.width * scale) / 2, (page.size.height - size.height * scale) / 2, size.width * scale, size.height * scale)];
+  }];
+  [self exportData:data filename:filename resolver:resolve rejecter:reject];
+}
+
 - (void)exportData:(NSData *)data filename:(NSString *)filename resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject
 {
   if (self.resolveExport) {
