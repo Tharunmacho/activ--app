@@ -20,12 +20,13 @@ const NETWORK: [any, string][] = [
   [memberScreens, 'MessageThread'], [memberScreens, 'PlatinumRequest'], [businessScreens, 'TrustList'],
 ];
 
-test.each(NETWORK)('%# paid digital screen is absent on iPhone and kept on Android: %s', (screens, name) => {
-  on('ios');
-  expect(componentOf(screens, name)).toBe(NotInAppScreen);
+test.each(NETWORK)('%# network screen is the same on iPhone and Android: %s', (screens, name) => {
   on('android');
-  expect(componentOf(screens, name)).toBeDefined();
-  expect(componentOf(screens, name)).not.toBe(NotInAppScreen);
+  const android = componentOf(screens, name);
+  expect(android).toBeDefined();
+  expect(android).not.toBe(NotInAppScreen);
+  on('ios');
+  expect(componentOf(screens, name)).toBe(android);
 });
 
 test('donations leave the iPhone app for the browser', async () => {
