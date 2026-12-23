@@ -32,20 +32,38 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -workspace Activ.xcworkspace -scheme Activ -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > /tmp/compile.log 2>&1 || { grep -E 'error:' /tmp/compile.log | head -40; tail -60 /tmp/compile.log; exit 1; }
+      - name: Pack the app
+        run: cd /tmp/sim/Build/Products/Release-iphonesimulator && test -s Activ.app/main.jsbundle && ditto -c -k --keepParent Activ.app /tmp/Activ.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator-app, path: /tmp/Activ.zip, retention-days: 7 }
+  check:
+    needs: simulator
+    strategy: { fail-fast: false, matrix: { machine: [1, 2] } }
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: qa }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/download-artifact@v4
+        with: { name: simulator-app, path: /tmp/app }
       - name: Run the app
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
-          mkdir -p shots; APP=/tmp/sim/Build/Products/Release-iphonesimulator/Activ.app; test -s "$APP/main.jsbundle"
+          mkdir -p shots; ditto -x -k /tmp/app/Activ.zip /tmp/app; APP=/tmp/app/Activ.app; test -s "$APP/main.jsbundle"
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v if d["name"].startswith("iPhone") and d["name"].endswith(" Pro")))')
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b; xcrun simctl install "$UDID" "$APP"
+          # A freshly booted simulator indexes for minutes; taps measured then say nothing about the app.
+          for i in $(seq 1 30); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $L"; [ "$L" -lt 6 ] && break; sleep 10; done
           curl --fail -sSL --retry 3 -o /tmp/maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip
           echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  /tmp/maestro.zip" | shasum -a 256 -c -
           unzip -qo /tmp/maestro.zip -d /tmp/maestro
-          export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+          export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=600000
           /tmp/maestro/maestro/bin/maestro --device "$UDID" test --test-output-dir shots qa/ios-guest.yaml
       - name: Collect crash reports
         if: always()
         run: find "$HOME/Library/Logs/DiagnosticReports" -iname 'Activ*' -exec cp {} shots/ \; 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: simulator, path: shots, if-no-files-found: ignore }
+        with: { name: "simulator-${{ matrix.machine }}", path: shots, if-no-files-found: ignore }

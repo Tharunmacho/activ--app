@@ -8,9 +8,29 @@ appId: in.activ.membership
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Events & programmes"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Events & programmes"
+    commands:
+      - takeScreenshot: "FirstTapMissedEvents"
+      - tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Events & programmes"
     timeout: 30000
 - takeScreenshot: "Events"
 - tapOn: "Gallery"
+- extendedWaitUntil:
+    visible: "Community gallery"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Community gallery"
+    commands:
+      - takeScreenshot: "FirstTapMissedGallery"
+      - tapOn: "Gallery"
 - extendedWaitUntil:
     visible: "Community gallery"
     timeout: 30000
@@ -18,9 +38,29 @@ appId: in.activ.membership
 - tapOn: "News"
 - extendedWaitUntil:
     visible: "News from ACTIV"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "News from ACTIV"
+    commands:
+      - takeScreenshot: "FirstTapMissedNews"
+      - tapOn: "News"
+- extendedWaitUntil:
+    visible: "News from ACTIV"
     timeout: 30000
 - takeScreenshot: "News"
 - tapOn: "Zones"
+- extendedWaitUntil:
+    visible: "Our zones & states"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Our zones & states"
+    commands:
+      - takeScreenshot: "FirstTapMissedZones"
+      - tapOn: "Zones"
 - extendedWaitUntil:
     visible: "Our zones & states"
     timeout: 30000
