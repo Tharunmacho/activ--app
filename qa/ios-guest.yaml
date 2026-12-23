@@ -44,3 +44,7 @@ appId: in.activ.membership
     visible: "Create your account"
     timeout: 30000
 - takeScreenshot: "Createanaccount"
+- scrollUntilVisible:
+    element: "By continuing you agree.*"
+    direction: DOWN
+- takeScreenshot: "Terms"

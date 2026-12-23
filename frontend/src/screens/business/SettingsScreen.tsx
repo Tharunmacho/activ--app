@@ -5,6 +5,7 @@ import { AppTheme, useAppTheme, useThemeStyles } from '../../ui/AppTheme';
 // Everything here maps to a real capability of a business account:
 // the company record itself, its public listing, its catalog, and the session.
 // No placeholder rows - a row exists only if tapping it does something.
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -143,6 +144,10 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     setIsSavingListing(true);
     try {
       if (next && activeCompany?.publication?.paymentRequired) {
+        if (!hasPaidNetwork()) {
+          Alert.alert('Private company', 'This company is a private draft. Listing additional companies is not available in the iPhone app.');
+          return;
+        }
         const res = await api.get(`/business-profiles/${companyId}/publishing`);
         if (!isCurrent()) return;
         const quote = res.data?.data || res.data;
@@ -276,7 +281,7 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     >
       {/* Directory presence — the one switch with consequences for others. */}
       <FadeInUp delay={240} style={styles.overlap}>
-        <PremiumSection tone="business" icon="travel-explore" title="ACTIV Network" subtitle={activeCompany?.publication?.unlimited ? '₹2 lakh membership · multiple companies with the same membership ID' : 'One public company included · pay separately to publish each additional company'}>
+        <PremiumSection tone="business" icon="travel-explore" title="ACTIV Network" subtitle={!hasPaidNetwork() ? 'Choose whether other members can find this company' : activeCompany?.publication?.unlimited ? '₹2 lakh membership · multiple companies with the same membership ID' : 'One public company included · pay separately to publish each additional company'}>
           <ToggleRow tone="business"
             icon="travel-explore"
             title="List in ACTIV Network"
@@ -289,12 +294,14 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             onValueChange={handleToggleListing}
             disabled={isSavingListing}
           />
+          {hasPaidNetwork() ? <>
           <ListRow iconColor={PALETTE.violet} iconBg={PALETTE.violetSoft} icon="search" title="ACTIV Network" subtitle="Search companies and products across members"
             onPress={() => navigation.navigate('Discover')} />
           <ListRow iconColor={PALETTE.violet} iconBg={PALETTE.violetSoft} icon="verified-user" title="My trust list" subtitle="Companies you have kept, with your notes"
             onPress={() => navigation.navigate('TrustList')} />
           <ListRow iconColor={PALETTE.violet} iconBg={PALETTE.violetSoft} icon="bar-chart" title="Analytics" subtitle="Profile views and catalogue performance"
             onPress={() => navigation.navigate('Analytics')} last />
+          </> : null}
         </PremiumSection>
       </FadeInUp>
 

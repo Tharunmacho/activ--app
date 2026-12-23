@@ -117,10 +117,16 @@ test('a newer public selection clears the older protected sign-in continuation',
 });
 
 test('custom OAuth handoff preserves the exact protected continuation', async () => {
+  // Android only: the iPhone app has no social sign-in (iosStoreFeatures.test).
+  const { Platform } = require('react-native');
+  const os = Object.getOwnPropertyDescriptor(Platform, 'OS');
+  Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' });
+  try {
   await handleDeepLink('https://activ.org.in/member/forms/business');
   await handleDeepLink('activ://auth/social?code=single-use&provider=google');
   expect(navigationRef.navigate).toHaveBeenLastCalledWith('SocialSignIn', expect.objectContaining({ code: 'single-use' }));
   expect(takePublicAction()).toEqual({ name: 'BusinessInformationForm', params: { userData: {} } });
+  } finally { if (os) Object.defineProperty(Platform, 'OS', os); }
 });
 
 test('different IDs on the visible detail route create a fresh screen rather than reuse stale request state', async () => {

@@ -33,6 +33,7 @@ jobs:
           xcodebuild -version
           xcodebuild -workspace Activ.xcworkspace -scheme Activ -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > /tmp/compile.log 2>&1 || { grep -E 'error:' /tmp/compile.log | head -40; tail -60 /tmp/compile.log; exit 1; }
       - name: Run the app
+        timeout-minutes: 20
         run: |
           mkdir -p shots; APP=/tmp/sim/Build/Products/Release-iphonesimulator/Activ.app; test -s "$APP/main.jsbundle"
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v if d["name"].startswith("iPhone") and d["name"].endswith(" Pro")))')

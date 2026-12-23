@@ -1,5 +1,6 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import { onlineRegistrationLink } from '../../../utils/onlineEvent';
+import { canBookPaidEvent, PAID_ONLINE_EVENT_MESSAGE } from '../../../config/storeFeatures';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, Share, ScrollView, BackHandler } from 'react-native';
@@ -371,13 +372,17 @@ const EventBookingScreen = ({ navigation, route }: any) => {
     if (i === 0) setFirstUsesBooker(false);
     clear('p' + i + '.' + key);
   };
-  const pay = (b: any) => navigation.navigate('PaymentCheckout', { orderType: 'event_booking', bookingRef: String(b?.bookingRef || ''), eventId: effectiveId || String(b?.eventId || '') });
+  const pay = (b: any) => {
+    if (!canBookPaidEvent({ mode: event?.mode || b?.mode || b?.eventMode })) { setFormError(PAID_ONLINE_EVENT_MESSAGE); return; }
+    navigation.navigate('PaymentCheckout', { orderType: 'event_booking', bookingRef: String(b?.bookingRef || ''), eventId: effectiveId || String(b?.eventId || '') });
+  };
   const formFailure = (err: any) => {
     const found = mapBookingErrors(err);
     if (Object.keys(found).length) { setErrors(prev => ({ ...prev, ...found })); setStep('form'); }
     setFormError(errorText(err)); scroll.current?.scrollTo({ y: 0, animated: true });
   };
   const validate = (current: any = event) => {
+    if (Number(current?.memberRateApplied ? current?.memberPrice : current?.price) > 0 && !canBookPaidEvent(current)) { setFormError(PAID_ONLINE_EVENT_MESSAGE); scroll.current?.scrollTo({ y: 0, animated: true }); return false; }
     const currentMax = Math.max(1, Number(current?.maxPerBooking || 50));
     const found = validateBookingForm(me, participants, count, currentMax, asArray(current?.registrationFields), answers, firstUsesBooker);
     setErrors(found);

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { StackActions } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
 import { RootStackParamList } from '../types';
@@ -76,6 +76,8 @@ export const parseDeepLink = (url?: string | null): Target | null => {
   const params = readParams(text);
 
   if (path === 'auth/social') {
+    // The iPhone app signs in with email only.
+    if (Platform.OS === 'ios') return null;
     return {
       name: 'SocialSignIn',
       params: {

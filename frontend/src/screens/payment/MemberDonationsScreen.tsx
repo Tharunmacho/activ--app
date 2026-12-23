@@ -1,4 +1,5 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
+import { donatesInApp } from '../../config/storeFeatures';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -122,7 +123,9 @@ const MemberDonationsScreen = ({ navigation }: any) => {
         <StateView
           art={<DonateHeart3D size={84} />}
           title="No donations from this phone yet"
-          message="Receipts for gifts you make here appear in this list. Gifts made elsewhere are opened from the links in your receipt email."
+          message={donatesInApp()
+            ? 'Receipts for gifts you make here appear in this list. Gifts made elsewhere are opened from the links in your receipt email.'
+            : 'Donations are made on the ACTIV website. Open your receipts from the links in your receipt email.'}
           action="Make a donation"
           actionIcon="favorite"
           onAction={() => navigation.navigate('Donate')}

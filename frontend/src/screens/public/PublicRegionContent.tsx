@@ -55,7 +55,7 @@ export default function PublicRegionContent({ page, path, navigation, offset, on
       <ActionLink navigation={navigation} href={ownUrl} label={'Back to ' + title} /><SectionTitle title={custom?.title || REGION_SECTIONS[section] || 'Details'} eyebrow={title} />
       {section === 'about' ? <SurfaceCard contentStyle={x.cardContent}><Body value={record.fullDescription || record.shortDescription} navigation={navigation} /></SurfaceCard> : section === 'leaders' ? leaderList(record.leaders) : section === 'gallery' ? <>
         {(page.items || []).map((photo: any, index: number) => <SurfaceCard key={photo.id || index} contentStyle={x.cardContent}><ContentMedia media={photo.media || { url: photo.url || photo.imageUrl, type: 'image' }} title={photo.caption || page.title} /><Body value={photo.title || photo.caption} />{(photo.slug || photo.id) && <ActionLink navigation={navigation} href={'/gallery/' + (photo.slug || photo.id)} label="View complete album" />}</SurfaceCard>)}
-        {!(page.items || []).length && <StateView compact title="Photos coming soon" message="Community moments will appear here when they are published." />}
+        {!(page.items || []).length && <StateView compact title="No photos yet" message="Community moments appear here when they are published." />}
         {!!page.total && <Text style={s.meta}>{page.total} {page.total === 1 ? 'photograph' : 'photographs'}</Text>}<View style={x.row}>
           {offset > 0 && <GradientButton label="Previous photos" onPress={() => onOffset(Math.max(0, offset - 24))} />}
           {offset + (page.items || []).length < (page.total || 0) && <GradientButton label="More photos" onPress={() => onOffset(offset + 24)} />}

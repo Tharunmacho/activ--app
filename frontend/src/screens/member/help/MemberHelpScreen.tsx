@@ -1,4 +1,5 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
+import { hasPaidNetwork } from '../../../config/storeFeatures';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Linking, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -35,10 +36,11 @@ const FAQ = [
   },
   {
     icon: 'credit-card',
-    question: 'When do I pay, and what does it unlock?',
+    question: hasPaidNetwork() ? 'When do I pay, and what does it unlock?' : 'When do I pay, and what is the fee for?',
     answer: 'Payment opens once the State Admin has approved your application — not before. '
-      + 'Activating unlocks direct messages and member connections, members-only notices, '
-      + 'and your membership and tax exemption certificates.',
+      + (hasPaidNetwork()
+        ? 'Activating unlocks direct messages and member connections, members-only notices, and your membership and tax exemption certificates.'
+        : 'The fee is for membership of the association: its events, business meets, guidance and certificates.'),
   },
   {
     icon: 'event',

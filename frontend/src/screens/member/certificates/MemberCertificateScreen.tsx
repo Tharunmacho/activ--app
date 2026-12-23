@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Share, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Share, Alert, Platform } from 'react-native';
 import {
   Skeleton, Notice, BottomActionBar, SPACE, RADIUS, errorText, CompanyChip,
   PremiumPage, PremiumPageHeader, PREMIUM_OVERLAP, HeaderStat, HeaderStatRow, GlassIconButton, GradientButton,
@@ -248,7 +248,7 @@ const MemberCertificateScreen = ({ navigation, route }: any) => {
       header={header}
       onRefresh={() => load('refresh')}
       refreshing={refreshing}
-      footer={(
+      footer={Platform.OS === 'ios' ? undefined : (
         <BottomActionBar note="Your PDF saves directly to Downloads on this device.">
           <GradientButton label="Download PDF" icon="download" onPress={downloadPdf} loading={savingPdf} disabled={refreshing} style={s.grow} />
         </BottomActionBar>

@@ -283,6 +283,14 @@ const RegistrationStep1Screen: React.FC<Props> = ({ navigation, route }) => {
         </PremiumSection>
       </FadeInUp>
 
+      <Text style={s.terms} maxFontSizeMultiplier={1.3}>
+        By continuing you agree to the{' '}
+        <Text style={s.termsLink} accessibilityRole="link" onPress={() => navigation.navigate('PublicInfo', { path: '/legal/terms-and-conditions' })}>Terms</Text>
+        {' '}and the{' '}
+        <Text style={s.termsLink} accessibilityRole="link" onPress={() => navigation.navigate('PublicInfo', { path: '/legal/privacy-policy' })}>Privacy Policy</Text>
+        . Abusive or offensive content is not allowed and can lead to removal of the account.
+      </Text>
+
       <View style={s.footerRow}>
         <Text style={s.prompt} maxFontSizeMultiplier={1.3}>Already have an account? </Text>
         <TouchableOpacity onPress={() => navigation.navigate('Login')} accessibilityRole="link" style={s.linkHit}>
@@ -300,6 +308,8 @@ const s = StyleSheet.create({
   stepper: { marginTop: SPACE.lg, marginBottom: SPACE.md },
   overlap: { marginTop: -PREMIUM_OVERLAP },
   footerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', marginHorizontal: SPACE.lg },
+  terms: { ...TYPE.body, color: PALETTE.textMuted, textAlign: 'center', marginHorizontal: SPACE.lg, marginBottom: SPACE.md },
+  termsLink: { ...TYPE.bodyStrong, color: PALETTE.blue },
   prompt: { ...TYPE.body, color: PALETTE.textMuted },
   linkHit: { minHeight: SIZE.touch, justifyContent: 'center', paddingHorizontal: SPACE.xs },
   link: { ...TYPE.bodyStrong, color: PALETTE.blue, fontWeight: '700' },

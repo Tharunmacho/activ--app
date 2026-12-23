@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Alert } from 'react-native';
+import { View, Alert, Platform } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types';
 import { PremiumInput as Field, Loading, Notice, SPACE, ProfileForm3D } from '../../ui';
@@ -418,7 +418,7 @@ const PersonalDetailsFormScreen: React.FC<Props> = ({ navigation, route, editMod
               value={form.block}
               options={blocks}
               onChange={(v) => setField('block', v)}
-              placeholder={form.district ? (blocks.length ? 'Select block' : 'No development blocks ? district only') : 'Choose a district first'}
+              placeholder={form.district ? (blocks.length ? 'Select block' : 'No development blocks, district only') : 'Choose a district first'}
               icon="holiday-village"
               iconBadge
               error={errors.block}
@@ -480,7 +480,7 @@ const PersonalDetailsFormScreen: React.FC<Props> = ({ navigation, route, editMod
       </FormSection>
 
       {canSetPassword && !isLocked && <FormSection icon="lock-outline" title="Set your ACTIV password"
-        subtitle="Use your email and this password next time. Social sign-in will keep working. Leave both blank to use social sign-in only.">
+        subtitle={Platform.OS === 'ios' ? 'Use your email and this password next time you sign in.' : 'Use your email and this password next time. Social sign-in will keep working. Leave both blank to use social sign-in only.'}>
         <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry
           autoCapitalize="none" autoCorrect={false} textContentType="newPassword" autoComplete="new-password"
           editable={!saving} placeholder="At least 8 characters" icon="lock-outline" />

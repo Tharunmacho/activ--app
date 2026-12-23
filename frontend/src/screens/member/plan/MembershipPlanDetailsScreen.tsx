@@ -1,5 +1,6 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import { membershipValidityLabel } from '../../../utils/membershipDates';
+import { hasLifetimeRequest } from '../../../config/storeFeatures';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -309,7 +310,7 @@ const MembershipPlanDetailsScreen = ({ navigation }: any) => {
         </SurfaceCard>
       </FadeInUp>
 
-      {!platinum ? (
+      {!platinum && hasLifetimeRequest() ? (
         <FadeInUp delay={460}>
           <SurfaceCard style={styles.block} onPress={() => navigation.navigate('PlatinumRequest')} accessibilityLabel="Lifetime Membership. Learn more" padded={false}>
             <LinearGradient colors={['#111827', '#374151', '#6B7280']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.platinum}>

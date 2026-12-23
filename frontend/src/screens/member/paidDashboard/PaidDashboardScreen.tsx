@@ -2,6 +2,7 @@ import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import { membershipValidityLabel } from '../../../utils/membershipDates';
 import { isPastEvent as isPast } from '../../../utils/eventLifecycle';
 import { useEventClock } from '../../../utils/useEventClock';
+import { hasPaidNetwork, hasLifetimeRequest } from '../../../config/storeFeatures';
 import React, { useCallback, useMemo, useState } from 'react';
 import { AppState, View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -207,7 +208,7 @@ const PaidDashboardScreen = ({ navigation }: any) => {
       subtitle={platinum ? 'Your Lifetime space. A lifetime with ACTIV.' : activeNow ? 'Your membership is active.' : `Membership ${statusLabel.toLowerCase()}`}
       art={platinum ? <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 1, borderColor: '#d5e3ee90', backgroundColor: '#ffffff18', alignItems: 'center', justifyContent: 'center' }}><Icon name="workspace-premium" size={38} color="#e1eaf0" /></View> : <MemberBadge3D size={92} />}
       onMenu={() => navigation.navigate('MemberMenu')}
-      onMessages={() => navigation.navigate('MemberMessages')}
+      onMessages={hasPaidNetwork() ? () => navigation.navigate('MemberMessages') : undefined}
       onBell={() => navigation.navigate('MemberNotifications')}
       messages={unreadMsgs}
       bell={bell}
@@ -224,7 +225,7 @@ const PaidDashboardScreen = ({ navigation }: any) => {
           <FadeInUp delay={60}>
             <StatRow style={{ marginTop: SPACE.md, marginBottom: SPACE.sm }}>
               <StatPill value={myEventCount} label="Events booked" icon="event-available" tone="rose" onPress={() => navigation.navigate('MemberEvents')} />
-              <StatPill value={unreadMsgs} label="Unread messages" icon="chat" tone="blue" onPress={() => navigation.navigate('MemberMessages')} />
+              {hasPaidNetwork() ? <StatPill value={unreadMsgs} label="Unread messages" icon="chat" tone="blue" onPress={() => navigation.navigate('MemberMessages')} /> : null}
               <StatPill value={bell} label="New alerts" icon="notifications" tone="amber" onPress={() => navigation.navigate('MemberNotifications')} />
             </StatRow>
           </FadeInUp>
@@ -327,7 +328,7 @@ const PaidDashboardScreen = ({ navigation }: any) => {
           <ActionGrid>
             <ActionTile icon="event-available" label="Register for Event" detail={myEventCount ? `${myEventCount} booked` : 'Book your seat'} tone="rose" onPress={() => navigation.navigate('MemberEvents')} />
             <ActionTile icon="manage-accounts" label="Update Profile" detail="Keep details current" tone="green" onPress={() => navigation.navigate('PaidProfile')} />
-            <ActionTile icon="groups" label="Explore Directory" detail="Find fellow members" tone="blue" onPress={() => navigation.navigate('MemberDirectory')} />
+            {hasPaidNetwork() ? <ActionTile icon="groups" label="Explore Directory" detail="Find fellow members" tone="blue" onPress={() => navigation.navigate('MemberDirectory')} /> : null}
             <ActionTile icon="inventory-2" label="View Products" detail="Your catalogue" tone="amber" onPress={() => navigation.navigate('ProductsServices', {})} />
           </ActionGrid>
 
@@ -458,7 +459,7 @@ const PaidDashboardScreen = ({ navigation }: any) => {
               <GradientButton label="Review membership upgrade" onPress={() => navigation.navigate('MembershipPlans', { upgrade: true })} style={{ marginTop: SPACE.lg }} />
             </PremiumCard>
           ) : null}
-          {!platinum ? (
+          {!platinum && hasLifetimeRequest() ? (
             <PressableScale
               onPress={() => navigation.navigate('PlatinumRequest')}
               accessibilityRole="button"
