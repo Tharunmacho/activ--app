@@ -1,0 +1,32 @@
+appId: in.activ.membership
+---
+- repeat:
+    times: 8
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "Connect. Empower. Grow."
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - tapOn: "Events"
+      - extendedWaitUntil:
+          visible: "Events & programmes"
+          timeout: 12000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "Events & programmes"
+          commands:
+            - takeScreenshot: "FirstTapMissed"
+      - tapOn: "Gallery"
+      - extendedWaitUntil:
+          visible: "Community gallery"
+          timeout: 12000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "Community gallery"
+          commands:
+            - takeScreenshot: "SecondTapMissed"
