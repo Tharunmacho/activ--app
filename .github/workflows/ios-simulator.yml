@@ -1,0 +1,51 @@
+name: iPhone simulator check
+on:
+  push:
+    branches: [qa/ios-iap]
+permissions:
+  contents: read
+concurrency:
+  group: ios-iap
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Placeholder Firebase file (simulator only, no real project)
+        run: |
+          P=frontend/ios/Activ/GoogleService-Info.plist
+          plutil -create xml1 "$P"
+          for kv in "BUNDLE_ID=in.activ.membership" "PROJECT_ID=activ-simulator" "GCM_SENDER_ID=123456789012" "GOOGLE_APP_ID=1:123456789012:ios:0123456789abcdef012345" "API_KEY=A$(printf '0%.0s' $(seq 1 38))"; do
+            plutil -insert "${kv%%=*}" -string "${kv#*=}" "$P"
+          done
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --legacy-peer-deps && cd ios && pod install
+      - name: Build
+        working-directory: frontend/ios
+        run: |
+          xcodebuild -version
+          xcodebuild -workspace Activ.xcworkspace -scheme Activ -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/sim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > /tmp/compile.log 2>&1 || { grep -E 'error:' /tmp/compile.log | head -40; tail -60 /tmp/compile.log; exit 1; }
+      - name: Run the app
+        timeout-minutes: 20
+        run: |
+          mkdir -p shots; APP=/tmp/sim/Build/Products/Release-iphonesimulator/Activ.app; test -s "$APP/main.jsbundle"
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for v in json.load(sys.stdin)["devices"].values() for d in v if d["name"].startswith("iPhone") and d["name"].endswith(" Pro")))')
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b; xcrun simctl install "$UDID" "$APP"
+          curl --fail -sSL --retry 3 -o /tmp/maestro.zip https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  /tmp/maestro.zip" | shasum -a 256 -c -
+          unzip -qo /tmp/maestro.zip -d /tmp/maestro
+          export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+          /tmp/maestro/maestro/bin/maestro --device "$UDID" test --test-output-dir shots qa/ios-guest.yaml
+      - name: Collect crash reports
+        if: always()
+        run: find "$HOME/Library/Logs/DiagnosticReports" -iname 'Activ*' -exec cp {} shots/ \; 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator, path: shots, if-no-files-found: ignore }
