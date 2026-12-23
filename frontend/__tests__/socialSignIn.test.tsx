@@ -1,6 +1,6 @@
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
-import { Alert, Linking, TextInput } from 'react-native';
+import { Alert, Linking, Platform, TextInput } from 'react-native';
 import api from '../src/services/api';
 import { clearSession, homeForRole } from '../src/services/session';
 import { useAuthStore } from '../src/stores/exampleStore';
@@ -30,6 +30,7 @@ const mount = async (screen: React.ReactElement) => {
 };
 beforeEach(() => {
   jest.clearAllMocks(); jest.useFakeTimers();
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
   login = jest.fn().mockResolvedValue(undefined);
   (useAuthStore as unknown as jest.Mock).mockReturnValue({ login });
   (api.get as jest.Mock).mockResolvedValue({ data: { data: providers.map(label => ({ key: label.toLowerCase(), label, enabled: true })) } });
@@ -51,6 +52,15 @@ test.each(['Skip sign-in', 'Explore ACTIV'])('%s opens guest browsing without cr
   expect(nav.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'PublicExplore' }] });
   expect(api.post).not.toHaveBeenCalled();
   expect(login).not.toHaveBeenCalled();
+});
+
+test('iPhone offers email sign-in only, with a way in for members who joined socially', async () => {
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' });
+  await mount(<LoginScreen navigation={navigation() as any} />);
+  expect(tree.root.findAll(node => /^Sign in with /.test(String(node.props.accessibilityLabel || '')))).toHaveLength(0);
+  expect(text(tree)).not.toMatch(/Google|LinkedIn|Facebook|Or continue with/i);
+  expect(text(tree)).toContain('Use Forgot password with the same email to set one.');
+  expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Admin login').length).toBeGreaterThan(0);
 });
 
 test.each(providers)('%s opens backend login in the system browser and parses its return', async provider => {

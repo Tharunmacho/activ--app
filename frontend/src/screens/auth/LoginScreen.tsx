@@ -1,6 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React, { useEffect, useState } from 'react';
-import { View, Text, Alert, Linking, StyleSheet, Pressable } from 'react-native';
+import { View, Text, Alert, Linking, Platform, StyleSheet, Pressable } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types';
 import api from '../../services/api';
@@ -150,6 +150,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
    *                                             activ://auth/social?code=…
    *   POST /auth/oauth/exchange { code }        in SocialSignInScreen
    */
+  // App Store guideline 4.8: offering these on iPhone also requires Sign in with
+  // Apple. Until that exists, iPhone members sign in with their email.
+  const socialSignIn = Platform.OS !== 'ios';
   const [providers, setProviders] = useState<Record<string, boolean> | null>(null);
   const [providersLoading, setProvidersLoading] = useState(true);
   useEffect(() => {
@@ -285,6 +288,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
       </FadeInUp>
 
       <FadeInUp delay={300} style={styles.below}>
+        {socialSignIn ? <>
         <PremiumDivider label="Or continue with" />
 
         {/* Google, LinkedIn, Facebook — one row of round brand marks. Three
@@ -307,6 +311,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           ))}
         </View>
         <Text style={{ color: PALETTE.textMuted, fontSize: 14, lineHeight: 21, textAlign: 'center', marginBottom: SPACE.lg }}>Signed up with Google, LinkedIn or Facebook? Use the same sign-in option. No ACTIV password is needed.</Text>
+        </> : (
+          <Text style={{ color: PALETTE.textMuted, fontSize: 14, lineHeight: 21, textAlign: 'center', marginBottom: SPACE.lg }}>Joined without an ACTIV password? Use Forgot password with the same email to set one.</Text>
+        )}
 
         {/* The way to the admin sign-in, below everything a member needs.
             Pads itself clear of the Android navigation bar. */}

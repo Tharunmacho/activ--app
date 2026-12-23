@@ -1,6 +1,6 @@
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import AccountSettings from '../src/screens/member/settings/AccountSettingsScreen';
 import ForgotPassword from '../src/screens/auth/ForgotPasswordScreen';
 import { PremiumInput } from '../src/ui';
@@ -78,16 +78,20 @@ test('missing capabilities and the most recent login method never imply a social
   expect(linkedProviderNames({ linkedProviders: ['google', '__proto__', 'google', 'linkedin', { name: 'facebook' }] })).toEqual(['Google', 'LinkedIn']);
 });
 
-test('optional password setup uses the existing verified-email flow only after explicit submission', async () => {
+test.each([['android', 'An ACTIV password is optional'], ['ios', 'Enter the same email here to set your first one.']])('optional password setup on %s uses the existing verified-email flow only after explicit submission', async (os, hint) => {
+  const original = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+  try {
   await act(async () => { screen = Renderer.create(<ForgotPassword navigation={navigation as any} route={{ params: { portal: 'member' } } as any} />); });
   expect(texts()).toContain('Set or reset your ACTIV password');
-  expect(texts()).toContain('An ACTIV password is optional');
+  expect(texts()).toContain(hint);
   expect(api.post).not.toHaveBeenCalled();
   await act(async () => field('Email address')!.props.onChangeText('fixture@example.test'));
   await act(async () => button('Send reset link').props.onPress());
   expect(api.post).toHaveBeenCalledWith('/auth/forgot-password', { email: 'fixture@example.test', portal: 'member' });
   expect(texts()).toContain('Check your email');
   expect(field('Current password')).toBeUndefined();
+  } finally { Object.defineProperty(Platform, 'OS', { configurable: true, value: original }); }
 });
 
 test('Delete account opens the in-app deletion screen', async () => {
