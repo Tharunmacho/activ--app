@@ -1,0 +1,85 @@
+name: iPhone release
+on:
+  push:
+    branches: [release/ios-github]
+permissions:
+  contents: read
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    environment: app-store
+    env:
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Third-party install scripts run before any signing file exists.
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --legacy-peer-deps && cd ios && pod install
+      - name: Signing files
+        env:
+          P12: ${{ secrets.IOS_CERT_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE }}
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+          FIREBASE: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP"; KC="$T/activ.keychain-db"; KP=$(uuidgen)
+          printf '%s' "$FIREBASE" | base64 -D > frontend/ios/Activ/GoogleService-Info.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print BUNDLE_ID' frontend/ios/Activ/GoogleService-Info.plist)" = in.activ.membership
+          printf '%s' "$P12" | base64 -D > "$T/c.p12"; printf '%s' "$ASC_KEY" | base64 -D > "$T/asc.p8"
+          security create-keychain -p "$KP" "$KC"; security set-keychain-settings -lut 7200 "$KC"; security unlock-keychain -p "$KP" "$KC"
+          security import "$T/c.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" login.keychain-db
+          printf '%s' "$PROFILE" | base64 -D > "$T/p.mobileprovision"
+          security cms -D -i "$T/p.mobileprovision" > "$T/p.plist"
+          U=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$T/p.plist")
+          for D in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do mkdir -p "$D"; cp "$T/p.mobileprovision" "$D/$U.mobileprovision"; done
+          { echo "PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$T/p.plist")"; echo "TEAM=$(/usr/libexec/PlistBuddy -c 'Print TeamIdentifier:0' "$T/p.plist")"; echo "BUILD_NO=$((25 + GITHUB_RUN_NUMBER))"; } >> "$GITHUB_ENV"
+          security find-identity -v -p codesigning "$KC"
+      - name: Archive
+        working-directory: frontend/ios
+        run: |
+          set -euo pipefail
+          gem install xcodeproj --no-document --user-install > /dev/null
+          ruby -e '
+            require "xcodeproj"; p = Xcodeproj::Project.open("Activ.xcodeproj")
+            c = p.targets.find { |t| t.name == "Activ" }.build_configurations.find { |x| x.name == "Release" }.build_settings
+            c["CODE_SIGN_STYLE"] = "Manual"; c["DEVELOPMENT_TEAM"] = ENV["TEAM"]; c["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+            c["CODE_SIGN_IDENTITY[sdk=iphoneos*]"] = "Apple Distribution"; c["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PROFILE_NAME"]
+            c["CURRENT_PROJECT_VERSION"] = ENV["BUILD_NO"]; p.save'
+          xcodebuild -workspace Activ.xcworkspace -scheme Activ -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Activ.xcarchive" archive > /tmp/archive.log 2>&1 || { grep -E 'error:' /tmp/archive.log | head -40; tail -40 /tmp/archive.log; exit 1; }
+          A="$RUNNER_TEMP/Activ.xcarchive/Products/Applications/Activ.app"; test -s "$A/main.jsbundle"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' -c 'Print CFBundleVersion' "$A/Info.plist"
+          codesign -d --entitlements :- "$A" > /tmp/ent.plist 2>/dev/null; plutil -convert xml1 /tmp/ent.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print aps-environment' /tmp/ent.plist)" = production
+          grep -q 'applinks:activ.org.in' /tmp/ent.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$A/Info.plist")" = "$BUILD_NO"
+          test -s "$A/PrivacyInfo.xcprivacy"; test -s "$A/GoogleService-Info.plist"
+      - name: Upload to TestFlight
+        run: |
+          set -euo pipefail
+          cat > /tmp/export.plist <<X
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>manual</string><key>teamID</key><string>$TEAM</string>
+          <key>signingCertificate</key><string>Apple Distribution</string>
+          <key>manageAppVersionAndBuildNumber</key><false/><key>uploadSymbols</key><true/>
+          <key>provisioningProfiles</key><dict><key>in.activ.membership</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          X
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Activ.xcarchive" -exportOptionsPlist /tmp/export.plist -exportPath /tmp/out -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+      - name: Remove signing files
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/activ.keychain-db" || true; rm -f "$RUNNER_TEMP"/{c.p12,asc.p8,p.mobileprovision}
