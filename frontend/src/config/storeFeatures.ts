@@ -3,13 +3,14 @@ import { Linking, Platform } from 'react-native';
 /**
  * Where the iPhone app differs from Android. The features are the same on both;
  * what differs is how money is taken, because Apple requires In-App Purchase for
- * digital features (3.1.1) and donations outside the app (3.2.2(iv)).
+ * digital features (3.1.1, so no Lifetime request there) and donations outside the app (3.2.2(iv)).
  * Functions, not constants, so a test can switch platform.
  */
 
 /** Member directory, messages, ACTIV Network, trust list, analytics, extra listings. */
 export const hasPaidNetwork = (): boolean => true;
-export const hasLifetimeRequest = (): boolean => true;
+/** Lifetime is paid at the office, which 3.1.1 does not allow an iPhone app to offer. Existing Lifetime members keep everything. */
+export const hasLifetimeRequest = (): boolean => Platform.OS !== 'ios';
 /** Memberships and company listings are bought through the App Store on iPhone. */
 export const paysWithAppStore = (orderType?: string): boolean => Platform.OS === 'ios' && orderType !== 'event_booking';
 export const donatesInApp = (): boolean => Platform.OS !== 'ios';

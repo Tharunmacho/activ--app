@@ -17,7 +17,7 @@ afterEach(() => on('ios'));
 
 const NETWORK: [any, string][] = [
   [memberScreens, 'MemberDirectory'], [memberScreens, 'DirectoryProfile'], [memberScreens, 'MemberMessages'],
-  [memberScreens, 'MessageThread'], [memberScreens, 'PlatinumRequest'], [businessScreens, 'TrustList'],
+  [memberScreens, 'MessageThread'], [businessScreens, 'TrustList'],
 ];
 
 test.each(NETWORK)('%# network screen is the same on iPhone and Android: %s', (screens, name) => {
@@ -27,6 +27,13 @@ test.each(NETWORK)('%# network screen is the same on iPhone and Android: %s', (s
   expect(android).not.toBe(NotInAppScreen);
   on('ios');
   expect(componentOf(screens, name)).toBe(android);
+});
+
+test('Lifetime, paid at the office, can only be requested on Android', () => {
+  on('ios');
+  expect(componentOf(memberScreens, 'PlatinumRequest')).toBe(NotInAppScreen);
+  on('android');
+  expect(componentOf(memberScreens, 'PlatinumRequest')).not.toBe(NotInAppScreen);
 });
 
 test('donations leave the iPhone app for the browser', async () => {
