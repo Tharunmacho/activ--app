@@ -10,7 +10,7 @@ import {
   Notice, PALETTE, SPACE, SIZE, TYPE, asArray,
   PremiumTopBar, GradientAvatar, GradientGlyph, CardSkeletons, StateView, ArtBadge, ChatBubbles3D, PressableScale,
   PREMIUM_GRADIENTS, BRAND, FitImage } from '../../../ui';
-import { getThread, sendMessage, markConversationRead, uploadMessageAttachment, deleteMessage, getMessageStatuses } from '../../../services/memberApi';
+import { getThread, sendMessage, markConversationRead, uploadMessageAttachment, deleteMessage, getMessageStatuses, blockConversation, unblockConversation, ReportTarget } from '../../../services/memberApi';
 import { ChatDraftAttachment, ChatAttachment, pickChatDocument, validateChatFile, fileSizeLabel, downloadChatAttachment } from '../../../services/messageAttachments';
 import { useThreadKeyboard } from './useThreadKeyboard';
 import { resolveMediaUrl } from '../../../config/api.config';
@@ -19,6 +19,7 @@ import { useMemberAccess } from '../useMemberAccess';
 import StudentNetworkingGate from '../StudentNetworkingGate';
 import { isStudentMembership } from '../../../utils/memberAudience';
 import ChatAudio from './ChatAudio';
+import ReportCard from '../../../components/ReportCard';
 
 /**
  * One conversation — website `MemberInbox` thread pane.
@@ -166,6 +167,10 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [blocked, setBlocked] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
+  const blockInFlight = useRef(false);
+  const [report, setReport] = useState<{ title: string; target: ReportTarget } | null>(null);
   const [selection, setSelection] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
   const listRef = useRef<FlatList>(null);
   const focused = useRef(false);
@@ -205,6 +210,7 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
       });
       if (!quiet) setHasMore(!!res?.hasMore);
       setOther(res?.conversation?.withMember || null);
+      if (!blockInFlight.current) setBlocked(!!res?.conversation?.blockedByMe);
       markConversationRead(conversationId);
     } catch (err) {
       if (!quiet) setError(memberFacing(err, 'Could not open this conversation'));
@@ -339,10 +345,47 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
 
   const messageOptions = (message: any) => {
     Keyboard.dismiss();
-    Alert.alert('Delete message', 'Delete for me removes this message from your account. Delete for everyone removes your message from both sides.', [
+    Alert.alert(message.mine ? 'Delete message' : 'Message options', 'Delete for me removes this message from your account. Delete for everyone removes your message from both sides.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete for me', onPress: () => { void remove(message, 'me'); } },
+      ...(!message.mine ? [{ text: 'Report message', style: 'destructive' as const, onPress: () => setReport({ title: 'Report message', target: { conversationId, messageId: String(message.id) } }) }] : []),
       ...(message.mine && !message.deleted ? [{ text: 'Delete for everyone', style: 'destructive' as const, onPress: () => { void remove(message, 'everyone'); } }] : []),
+    ]);
+  };
+
+  const changeBlock = async (next: boolean) => {
+    if (blockInFlight.current) return;
+    blockInFlight.current = true;
+    setBlockBusy(true);
+    setSendError('');
+    try {
+      if (next) await blockConversation(conversationId); else await unblockConversation(conversationId);
+      ++requestVersion.current; // a poll already on its way carries the old answer
+      setBlocked(next);
+      setEmojiOpen(false);
+    } catch (err) {
+      Alert.alert(next ? 'Could not block' : 'Could not unblock', memberFacing(err, 'Please try again.'));
+    } finally {
+      blockInFlight.current = false;
+      setBlockBusy(false);
+    }
+  };
+
+  const confirmBlock = () => {
+    Alert.alert(`Block ${peerName}?`, 'Neither of you will be able to send messages in this conversation. They are not told that you blocked them. You can unblock them here at any time.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Block', style: 'destructive', onPress: () => { void changeBlock(true); } },
+    ]);
+  };
+
+  const conversationOptions = () => {
+    Keyboard.dismiss();
+    Alert.alert(peerName, 'Report this member to the ACTIV team, or stop messages between you.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Report member', onPress: () => setReport({ title: `Report ${peerName}`, target: { conversationId } }) },
+      blocked
+        ? { text: 'Unblock member', onPress: () => { void changeBlock(false); } }
+        : { text: 'Block member', style: 'destructive', onPress: confirmBlock },
     ]);
   };
 
@@ -379,20 +422,29 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
       leading={<GradientAvatar name={peerName} uri={peerPhoto || undefined} size={42} />}
       onTitlePress={peerId ? () => navigation.navigate('DirectoryProfile', { id: peerId, name: peerName }) : undefined}
       right={peerId ? (
-        <TouchableOpacity
-          onPress={() => navigation.navigate('DirectoryProfile', { id: peerId, name: peerName })}
-          style={styles.barBtn}
-          accessibilityRole="button"
-          accessibilityLabel={`View ${firstName}'s profile`}
-        >
-          <Icon name="badge" size={20} color={PALETTE.white} />
-        </TouchableOpacity>
+        <View style={styles.barActions}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('DirectoryProfile', { id: peerId, name: peerName })}
+            style={styles.barBtn}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${firstName}'s profile`}
+          >
+            <Icon name="badge" size={20} color={PALETTE.white} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={conversationOptions} disabled={blockBusy} style={styles.barBtn} accessibilityRole="button" accessibilityLabel="Report or block member">
+            <Icon name="more-vert" size={20} color={PALETTE.white} />
+          </TouchableOpacity>
+        </View>
       ) : undefined}
     />
   );
 
   const body = loading ? <CardSkeletons rows={5} variant="bubble" style={{ paddingTop: SPACE.lg }} /> : error ? (
     <StateView kind="error" title="Could not open this conversation" message={error} onAction={() => load()} />
+  ) : report ? (
+    <ScrollView style={styles.flex} contentContainerStyle={styles.reportPad} keyboardShouldPersistTaps="handled">
+      <ReportCard title={report.title} target={report.target} onClose={() => { followLatest.current = true; setReport(null); }} />
+    </ScrollView>
   ) : (
     <>
       <FlatList
@@ -445,7 +497,7 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
       />
 
       {/* An EMPTY thread: the labelled openers (website "What is it about?"). */}
-      {messages.length === 0 && draftEmpty && !picture && !keyboard.visible ? (
+      {!blocked && messages.length === 0 && draftEmpty && !picture && !keyboard.visible ? (
         <View style={styles.openers}>
           <Text style={styles.openersTitle}>What is it about?</Text>
           <Text style={styles.openersHint}>Pick one to start. It goes in the box below for you to change before you send it.</Text>
@@ -469,7 +521,7 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
       ) : null}
 
       {/* A LIVE thread: one quiet chip row, only while the box is empty. */}
-      {messages.length > 0 && draftEmpty && !picture && !keyboard.visible ? (
+      {!blocked && messages.length > 0 && draftEmpty && !picture && !keyboard.visible ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} keyboardShouldPersistTaps="handled" style={styles.chipScroll}>
           <Text style={styles.chipLead}>START WITH</Text>
           {OPENERS.map((o) => (
@@ -482,7 +534,7 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
       ) : null}
 
       {/* The chosen picture, before it goes. */}
-      {picture ? (
+      {picture && !blocked ? (
         <View style={styles.preview}>
           {picture.kind === 'image' ? <FitImage uri={picture.uri} style={styles.previewImg} /> : <Icon name={picture.kind === 'audio' ? 'audiotrack' : 'description'} size={36} color={PALETTE.blue} />}
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -495,7 +547,7 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
         </View>
       ) : null}
 
-      {emojiOpen ? (
+      {emojiOpen && !blocked ? (
         <View style={styles.emojiGrid}>
           {EMOJI.map((mark, i) => (
             <TouchableOpacity key={`${mark}-${i}`} style={styles.emojiCell} onPress={() => insertEmoji(mark)} accessibilityRole="button" accessibilityLabel={`Insert ${mark}`}>
@@ -506,6 +558,12 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
       ) : null}
 
       {sendError ? <Notice kind="warning" text={sendError} style={styles.sendError} /> : null}
+      {blocked ? (
+        <View style={{ paddingBottom: composerBottom }}>
+          <Notice kind="info" icon="block" title="You blocked this member" text="Neither of you can send messages in this conversation." action={blockBusy ? 'Unblocking…' : 'Unblock'} onAction={() => { void changeBlock(false); }} />
+        </View>
+      ) : (
+      <>
       <View style={styles.attachmentTools}>
         <TouchableOpacity onPress={pickPicture} disabled={sending} style={styles.attachmentTool} accessibilityRole="button" accessibilityLabel="Send a picture"><Icon name="add-photo-alternate" size={22} color={PALETTE.blueDark} /><Text style={styles.toolLabel}>Photo</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => void pickDocument()} disabled={sending} style={styles.attachmentTool} accessibilityRole="button" accessibilityLabel="Attach a document"><Icon name="description" size={22} color={PALETTE.blueDark} /><Text style={styles.toolLabel}>Document</Text></TouchableOpacity>
@@ -553,6 +611,8 @@ const MessageThreadScreen = ({ navigation, route }: any) => {
           )}
         </PressableScale>
       </View>
+      </>
+      )}
     </>
   );
 
@@ -586,6 +646,8 @@ const styles = StyleSheet.create({
   documentName: { fontSize: 14, fontWeight: '700', color: PALETTE.text },
   documentHint: { fontSize: 11, color: PALETTE.textMuted, marginTop: 4 },
   white: { color: PALETTE.white },
+  barActions: { flexDirection: 'row', gap: SPACE.sm },
+  reportPad: { paddingVertical: SPACE.lg },
   barBtn: {
     width: SIZE.touch, height: SIZE.touch, borderRadius: SIZE.touch / 2, alignItems: 'center', justifyContent: 'center',
     backgroundColor: BRAND.glass, borderWidth: 1, borderColor: BRAND.glassBorder,

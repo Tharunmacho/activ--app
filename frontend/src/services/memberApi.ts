@@ -47,6 +47,10 @@ export const logoutOnServer = async () => {
   try { await api.post('/auth/logout'); } catch { /* signing out locally is what matters */ }
 };
 
+/** Permanently delete the signed-in member's own account. The password only when the account has one. */
+export const deleteOwnAccount = async (password?: string) =>
+  unwrap<any>(await api.delete('/auth/account', { data: { confirmation: 'DELETE', ...(password ? { password } : {}) }, timeout: 60000 }), {});
+
 /** The member's own feed — application, approval and payment events. */
 export const getRecentActivity = async (limit = 8) =>
   asArray<any>(unwrap<any>(await api.get('/members/recent-activity', { params: { limit } }), {})?.activities);
@@ -150,6 +154,20 @@ export const getMessageStatuses = async (conversationId: string, ids: string[]) 
   }
   return result;
 };
+
+/** Stop messages both ways in this conversation; only the member who blocked can undo it. */
+export const blockConversation = async (conversationId: string) =>
+  unwrap<any>(await api.post(`/messages/${encodeURIComponent(conversationId)}/block`), {});
+
+export const unblockConversation = async (conversationId: string) =>
+  unwrap<any>(await api.delete(`/messages/${encodeURIComponent(conversationId)}/block`), {});
+
+export type ReportReason = 'spam' | 'harassment' | 'offensive' | 'impersonation' | 'other';
+export type ReportTarget = { memberId?: string; conversationId?: string; messageId?: string };
+
+/** Report a member, a conversation or one message to the ACTIV team. */
+export const reportContent = async (target: ReportTarget, reason: ReportReason, details = '') =>
+  unwrap<any>(await api.post('/messages/report', { ...target, reason, details }), {});
 
 export const markConversationRead = async (conversationId: string) => {
   try { await api.post(`/messages/${encodeURIComponent(conversationId)}/read`); } catch { /* best effort */ }

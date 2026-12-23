@@ -2,20 +2,21 @@ import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import StudentNetworkingGate from '../StudentNetworkingGate';
 import { isStudentMembership } from '../../../utils/memberAudience';
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet, Image, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   Notice, TYPE, SIZE, PALETTE, SPACE, asArray, money, errorText,
   PremiumPage, PremiumPageHeader, HeaderStat, HeaderStatRow, PREMIUM_OVERLAP, GlassIconButton, GlassBadge,
   SurfaceCard, GradientGlyph, GroupTitle, StateView, CardSkeletons, GradientAvatar, GradientButton, FadeInUp,
   PressableScale, EmptyBox3D, FitImage } from '../../../ui';
-import { getDirectoryEntry, openConversationWith, recordProductView } from '../../../services/memberApi';
+import { getDirectoryEntry, openConversationWith, blockConversation, recordProductView } from '../../../services/memberApi';
 import { resolveMediaUrl } from '../../../config/api.config';
 import { useLoad } from '../useLoad';
 import { useMemberAccess, useLockedCta, runMembershipCta } from '../useMemberAccess';
 import { longDate } from '../events/eventFormat';
 import { MEMBERS_ONLY_COPY } from '../messages/messageCopy';
 import { PhotoViewer } from '../../../ui/PhotoViewer';
+import ReportCard from '../../../components/ReportCard';
 import CatalogueAlbum from '../../../components/CatalogueAlbum';
 
 /**
@@ -66,6 +67,10 @@ const DirectoryProfileScreen = ({ navigation, route }: any) => {
   const [seen] = useState(() => new Set<string>());
   const [photoOpen, setPhotoOpen] = useState(false);
   const [albumAt, setAlbumAt] = useState<number | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [blockNote, setBlockNote] = useState<{ kind: 'success' | 'danger'; text: string } | null>(null);
+  useEffect(() => { setReporting(false); setBlockNote(null); }, [id]);
   useEffect(() => { setPhotoOpen(false); }, [id, m?.profilePhoto]);
   useEffect(() => { setAlbumAt(null); }, [id]);
 
@@ -87,6 +92,31 @@ const DirectoryProfileScreen = ({ navigation, route }: any) => {
     } finally {
       setOpening(false);
     }
+  };
+
+  const block = async () => {
+    if (!id || blocking || isSelf) return;
+    setBlocking(true);
+    setBlockNote(null);
+    try {
+      const conv = await openConversationWith(id);
+      const conversationId = String(conv?.id || conv?.conversation?.id || '');
+      if (!conversationId) throw new Error('This member could not be blocked. Please try again.');
+      await blockConversation(conversationId);
+      setBlockNote({ kind: 'success', text: 'Member blocked. Neither of you can message the other. To unblock, open your conversation with them.' });
+    } catch (err) {
+      const raw = errorText(err, '');
+      setBlockNote({ kind: 'danger', text: !raw || MESSAGING_DOWN.test(raw) ? 'This member could not be blocked. Please try again.' : raw });
+    } finally {
+      setBlocking(false);
+    }
+  };
+
+  const confirmBlock = () => {
+    Alert.alert(`Block ${m?.fullName || 'this member'}?`, 'Neither of you will be able to message the other. They are not told that you blocked them.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Block', style: 'destructive', onPress: () => { void block(); } },
+    ]);
   };
 
   const viewProduct = (pid: string) => {
@@ -199,8 +229,18 @@ const DirectoryProfileScreen = ({ navigation, route }: any) => {
                 style={styles.inlineNotice}
               />
             ) : null}
+            {!isSelf ? (
+              <View style={styles.safety}>
+                <GradientButton label="Report" icon="flag" variant="outline" accessibilityLabel="Report member" onPress={() => setReporting(true)} style={styles.safetyButton} />
+                {paid ? <GradientButton label="Block" icon="block" variant="outline" accessibilityLabel="Block member" loading={blocking} onPress={confirmBlock} style={styles.safetyButton} /> : null}
+              </View>
+            ) : null}
+            {blockNote ? <Notice kind={blockNote.kind} text={blockNote.text} style={styles.inlineNotice} /> : null}
           </View>
         </SurfaceCard>
+        {reporting && !isSelf ? (
+          <View style={styles.report}><ReportCard title={`Report ${m?.fullName || 'member'}`} target={{ memberId: id }} onClose={() => setReporting(false)} /></View>
+        ) : null}
       </FadeInUp>
 
       {/* ---------------- businesses */}
@@ -280,6 +320,9 @@ const styles = StyleSheet.create({
   actionGap: { marginTop: SPACE.md, paddingTop: SPACE.lg, borderTopWidth: 1, borderTopColor: PALETTE.divider },
   self: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, padding: SPACE.md, borderRadius: 14, backgroundColor: PALETTE.blueTint },
   selfText: { ...TYPE.label, color: PALETTE.blueDark, flex: 1 },
+  safety: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.md },
+  safetyButton: { flex: 1 },
+  report: { marginTop: SPACE.lg },
   inlineNotice: { marginHorizontal: 0, marginTop: SPACE.md },
   company: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, padding: SPACE.lg },
   companyDivider: { borderBottomWidth: 1, borderBottomColor: PALETTE.divider },

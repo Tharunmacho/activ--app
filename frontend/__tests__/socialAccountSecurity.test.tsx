@@ -89,3 +89,10 @@ test('optional password setup uses the existing verified-email flow only after e
   expect(texts()).toContain('Check your email');
   expect(field('Current password')).toBeUndefined();
 });
+
+test('Delete account opens the in-app deletion screen', async () => {
+  await mount({ passwordStatus: 'set' });
+  const row = screen!.root.findAll(node => node.props.title === 'Delete account' && typeof node.props.onPress === 'function')[0];
+  await act(async () => row.props.onPress());
+  expect(navigation.navigate).toHaveBeenCalledWith('DeleteAccount');
+});

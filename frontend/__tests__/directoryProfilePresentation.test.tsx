@@ -1,20 +1,21 @@
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import DirectoryProfileScreen from '../src/screens/member/directory/DirectoryProfileScreen';
 import { PhotoViewer } from '../src/ui/PhotoViewer';
 import { BrandFrame, BrandHeaderBlock } from '../src/ui/premium/BrandFrame';
 import { BrandBackdrop } from '../src/ui/premium/BrandBackdrop';
 import { PremiumPage } from '../src/ui/premium/PremiumPage';
-import { openConversationWith } from '../src/services/memberApi';
+import { openConversationWith, blockConversation, reportContent } from '../src/services/memberApi';
 
 let mockEntry: any;
+let mockPaid = true;
 jest.mock('../src/screens/member/useLoad', () => ({ useLoad: () => ({ data: mockEntry, loading: false, refreshing: false, error: '', reload: jest.fn(), refresh: jest.fn() }) }));
 jest.mock('../src/screens/member/useMemberAccess', () => ({
-  useMemberAccess: () => ({ paid: true, profile: { _id: 'viewer', memberType: 'business' } }),
+  useMemberAccess: () => ({ paid: mockPaid, profile: { _id: 'viewer', memberType: 'business' } }),
   useLockedCta: () => ({}), runMembershipCta: jest.fn(),
 }));
-jest.mock('../src/services/memberApi', () => ({ getDirectoryEntry: jest.fn(), openConversationWith: jest.fn(), recordProductView: jest.fn() }));
+jest.mock('../src/services/memberApi', () => ({ getDirectoryEntry: jest.fn(), openConversationWith: jest.fn(), blockConversation: jest.fn(async () => ({})), reportContent: jest.fn(async () => ({})), recordProductView: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({
   ...require('react-native-safe-area-context/jest/mock').default,
   useSafeAreaInsets: () => ({ top: 24, bottom: 28, left: 0, right: 0 }),
@@ -81,4 +82,30 @@ test.each(['brand', 'premium'])('%s background belongs to the scrolling header, 
   });
   expect(fixedBackgrounds.length).toBeGreaterThan(0);
   fixedBackgrounds.forEach(node => expect(StyleSheet.flatten(node.props.style).height).toBe(24));
+});
+
+test('a member can be reported and, by a paid viewer, blocked after confirming', async () => {
+  mockPaid = true;
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  (openConversationWith as jest.Mock).mockResolvedValue({ id: 'thread-1' });
+  await mountProfile();
+  await act(async () => button('Block member').props.onPress());
+  expect(blockConversation).not.toHaveBeenCalled();
+  await act(async () => { alert.mock.calls.at(-1)![2]!.find(item => item.text === 'Block')!.onPress!(); });
+  expect(blockConversation).toHaveBeenCalledWith('thread-1');
+  await act(async () => button('Report member').props.onPress());
+  await act(async () => button('Harassment or bullying').props.onPress());
+  await act(async () => button('Send report').props.onPress());
+  expect(reportContent).toHaveBeenCalledWith({ memberId: 'member-one' }, 'harassment', '');
+  alert.mockRestore();
+});
+
+test('an unpaid viewer is not offered a block, and nobody can report themselves', async () => {
+  mockPaid = false;
+  await mountProfile();
+  expect(button('Block member')).toBeUndefined(); expect(button('Report member')).toBeDefined();
+  await act(async () => tree.unmount());
+  await act(async () => { tree = Renderer.create(<DirectoryProfileScreen navigation={nav} route={{ params: { id: 'viewer' } }} />); });
+  expect(button('Report member')).toBeUndefined();
+  mockPaid = true;
 });

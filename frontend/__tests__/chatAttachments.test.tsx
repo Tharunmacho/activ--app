@@ -4,14 +4,14 @@ import { Alert, FlatList, Keyboard, NativeModules, Platform, Text, TextInput, Vi
 import { pick, keepLocalCopy } from '@react-native-documents/picker';
 import { launchImageLibrary } from 'react-native-image-picker';
 import MessageThreadScreen from '../src/screens/member/messages/MessageThreadScreen';
-import { getThread, sendMessage, uploadMessageAttachment, deleteMessage, getMessageStatuses } from '../src/services/memberApi';
+import { getThread, sendMessage, uploadMessageAttachment, deleteMessage, getMessageStatuses, blockConversation, unblockConversation, reportContent } from '../src/services/memberApi';
 import { chatAudioSource, downloadChatAttachment, pickChatDocument, validateChatFile } from '../src/services/messageAttachments';
 import { getAuthToken } from '../src/services/api';
 import { keyboardOverlap } from '../src/screens/member/messages/useThreadKeyboard';
 
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: (callback: any) => require('react').useEffect(callback, [callback]) }));
 jest.mock('../src/screens/member/useMemberAccess', () => ({ useMemberAccess: () => ({ profile: { memberType: 'aspirant', membershipStatus: 'active' } }) }));
-jest.mock('../src/services/memberApi', () => ({ getThread: jest.fn(), sendMessage: jest.fn(), markConversationRead: jest.fn(), uploadMessageAttachment: jest.fn(), deleteMessage: jest.fn(), getMessageStatuses: jest.fn() }));
+jest.mock('../src/services/memberApi', () => ({ getThread: jest.fn(), sendMessage: jest.fn(), markConversationRead: jest.fn(), uploadMessageAttachment: jest.fn(), deleteMessage: jest.fn(), getMessageStatuses: jest.fn(), blockConversation: jest.fn(async () => ({})), unblockConversation: jest.fn(async () => ({})), reportContent: jest.fn(async () => ({ id: 'r1' })) }));
 jest.mock('../src/services/api', () => ({ getAuthToken: jest.fn() }));
 jest.mock('../src/services/downloadsPermission', () => ({ ensureDownloadsPermission: jest.fn(async () => {}) }));
 jest.mock('react-native-image-picker', () => ({ launchImageLibrary: jest.fn() }));
@@ -21,11 +21,11 @@ jest.mock('../src/ui', () => {
   const React = require('react'); const { View, Text, Pressable } = require('react-native');
   return {
     ...jest.requireActual('../src/ui'),
-    PremiumTopBar: ({ title }: any) => <Text>{title}</Text>,
+    PremiumTopBar: ({ title, right }: any) => <View><Text>{title}</Text>{right}</View>,
     GradientAvatar: () => null, GradientGlyph: () => null, ArtBadge: () => null, ChatBubbles3D: () => null,
     CardSkeletons: () => null, StateView: ({ message }: any) => <Text>{message}</Text>,
     FitImage: ({ uri, ...props }: any) => <View {...props} testID="chat-image" accessibilityLabel={uri} />,
-    Notice: ({ text }: any) => <Text>{text}</Text>,
+    Notice: ({ text, action, onAction }: any) => <View><Text>{text}</Text>{action ? <Pressable accessibilityLabel={action} onPress={onAction} /> : null}</View>,
     PressableScale: ({ children, ...props }: any) => <Pressable {...props}>{children}</Pressable>,
   };
 });
@@ -172,7 +172,7 @@ test('delete for me persists across polling and everyone option is restricted to
   const alert = jest.spyOn(Alert, 'alert');
   await render(); await press('Message options recent');
   let choices = alert.mock.calls.at(-1)![2]!;
-  expect(choices.map(choice => choice.text)).toEqual(['Cancel', 'Delete for me']);
+  expect(choices.map(choice => choice.text)).toEqual(['Cancel', 'Delete for me', 'Report message']);
   await act(async () => { await choices[1].onPress?.(); await Promise.resolve(); });
   expect(deleteMessage).toHaveBeenCalledWith('thread', 'recent', 'me');
   expect(nodeText()).not.toContain('recent');
@@ -212,4 +212,45 @@ test('audio has its own picker, sends a signed attachment and plays from authent
   expect(source.uri).toBe(`https://api.activ.org.in/api/v1/messages/attachments/${id}`);
   expect(source.headers.Authorization).toBe('Bearer local-session-token');
   expect(() => validateChatFile('voice.mp3', 'audio/mpeg', 10 * 1024 * 1024 + 1)).toThrow('10 MB');
+});
+
+const withPeer = (blockedByMe = false) => ({ conversation: { withMember: { id: 'peer', fullName: 'Member' }, blockedByMe }, messages: [message('recent')], hasMore: false });
+const chooseAlert = async (label: string) => {
+  const buttons = (Alert.alert as jest.Mock).mock.calls.at(-1)[2];
+  await act(async () => { await buttons.find((item: any) => item.text === label).onPress(); });
+};
+
+test('blocking asks first, replaces the composer, and unblocking restores it', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  (getThread as jest.Mock).mockResolvedValue(withPeer());
+  await render();
+  await press('Report or block member'); await chooseAlert('Block member');
+  expect(blockConversation).not.toHaveBeenCalled();
+  await chooseAlert('Block');
+  expect(blockConversation).toHaveBeenCalledWith('thread');
+  expect(tree!.root.findAllByType(TextInput)).toHaveLength(0);
+  expect(nodeText()).toContain('Neither of you can send messages');
+  await press('Unblock');
+  expect(unblockConversation).toHaveBeenCalledWith('thread');
+  expect(tree!.root.findAllByType(TextInput).length).toBeGreaterThan(0);
+});
+
+test('a conversation already blocked opens without a composer', async () => {
+  (getThread as jest.Mock).mockResolvedValue(withPeer(true));
+  await render();
+  expect(tree!.root.findAllByType(TextInput)).toHaveLength(0); expect(button('Unblock')).toBeDefined();
+});
+
+test('a received message can be reported with a reason, and an own message cannot', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  (getThread as jest.Mock).mockResolvedValue({ ...withPeer(), messages: [message('recent'), { ...message('own'), mine: true }] });
+  await render();
+  await press('Message options own');
+  expect((Alert.alert as jest.Mock).mock.calls.at(-1)[2].some((item: any) => item.text === 'Report message')).toBe(false);
+  await press('Message options recent'); await chooseAlert('Report message');
+  await press('Send report'); expect(reportContent).not.toHaveBeenCalled(); expect(nodeText()).toContain('Choose a reason');
+  await press('Spam or scam'); await press('Send report');
+  expect(reportContent).toHaveBeenCalledWith({ conversationId: 'thread', messageId: 'recent' }, 'spam', '');
+  expect(nodeText()).toContain('ACTIV team will review');
+  await press('Done'); expect(list()).toBeDefined();
 });
