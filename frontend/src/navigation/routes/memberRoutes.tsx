@@ -16,6 +16,7 @@ import MemberDocumentsScreen from '../../screens/member/documents/MemberDocument
 import MembershipPlanDetailsScreen from '../../screens/member/plan/MembershipPlanDetailsScreen';
 import MemberHelpScreen from '../../screens/member/help/MemberHelpScreen';
 import AccountSettingsScreen from '../../screens/member/settings/AccountSettingsScreen';
+import DeleteAccountScreen from '../../screens/member/settings/DeleteAccountScreen';
 import PlatinumRequestScreen from '../../screens/member/platinum/PlatinumRequestScreen';
 import MemberDonationsScreen from '../../screens/payment/MemberDonationsScreen';
 import WebsiteViewerScreen from '../../screens/member/website/WebsiteViewerScreen';
@@ -41,6 +42,7 @@ import PublicInfoScreen from '../../screens/public/PublicInfoScreen';
  *   MembershipPlanDetails /membership/plans/mine + my-profile + my-applications
  *   MemberHelp            /cms/contact-info → POST /cms/contact-messages
  *   AccountSettings       /auth/change-password, /members/profile-photo
+ *   DeleteAccount         DELETE /auth/account
  *   PlatinumRequest       /membership/platinum/request
  *   MemberDonations       the member's way into /donations and their 80G papers
  *   WebsiteViewer         one page of the public website (Explore ACTIV), in-app
@@ -66,6 +68,7 @@ export const memberScreens = (Stack: any) => (
     <Stack.Screen name="MembershipPlanDetails" component={MembershipPlanDetailsScreen} options={noHeader} />
     <Stack.Screen name="MemberHelp" component={MemberHelpScreen} options={noHeader} />
     <Stack.Screen name="AccountSettings" component={AccountSettingsScreen} options={noHeader} />
+    <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={noHeader} />
     <Stack.Screen name="PlatinumRequest" component={PlatinumRequestScreen} options={noHeader} />
     <Stack.Screen name="MemberDonations" component={MemberDonationsScreen} options={noHeader} />
     <Stack.Screen name="WebsiteViewer" component={WebsiteViewerScreen} options={noHeader} />

@@ -30,6 +30,15 @@ appId: in.activ.membership
     visible: "Create an account"
     timeout: 30000
 - takeScreenshot: "Signin"
+- assertNotVisible: "Or continue with"
+- assertNotVisible: "Sign in with Google"
+- scrollUntilVisible:
+    element: "Joined without an ACTIV password.*"
+    direction: DOWN
+- takeScreenshot: "Signinemailonly"
+- scrollUntilVisible:
+    element: "Create an account"
+    direction: UP
 - tapOn: "Create an account"
 - extendedWaitUntil:
     visible: "Create your account"

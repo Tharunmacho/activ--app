@@ -28,6 +28,8 @@ export type MemberRoutes = {
   MembershipPlanDetails: undefined;
   MemberHelp: undefined;
   AccountSettings: undefined;
+  /** Permanent, immediate deletion of the signed-in member's own account. */
+  DeleteAccount: undefined;
   PlatinumRequest: undefined;
   /** Donate CTA + the 80G receipts of gifts made from this phone. */
   MemberDonations: undefined;

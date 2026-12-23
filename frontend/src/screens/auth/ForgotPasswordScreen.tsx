@@ -1,6 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React, { useLayoutEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../types';
@@ -144,7 +144,9 @@ const ForgotPasswordScreen: React.FC<Props> = ({ navigation, route }) => {
       badge={forAdmins ? 'Admin account' : undefined}
       below={(
         <>
-          {!forAdmins && <Text style={styles.footNote}>Signed up with Google, LinkedIn or Facebook? Keep using that sign-in option. An ACTIV password is optional; use this email verification flow only if you want to set or reset one.</Text>}
+          {!forAdmins && <Text style={styles.footNote}>{Platform.OS === 'ios'
+            ? 'Joined without an ACTIV password? Enter the same email here to set your first one.'
+            : 'Signed up with Google, LinkedIn or Facebook? Keep using that sign-in option. An ACTIV password is optional; use this email verification flow only if you want to set or reset one.'}</Text>}
           <TextLink tone={tone} label="I already have a reset link" onPress={() => navigation.navigate('ResetPassword', { portal })} />
           <TextLink tone={tone} muted label="Back to sign in" onPress={() => navigation.navigate(signIn)} />
           {forAdmins ? <Text style={styles.footNote}>Member accounts cannot be reset here.</Text> : null}
