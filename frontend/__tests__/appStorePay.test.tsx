@@ -1,8 +1,9 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { NativeModules, Text } from 'react-native';
+import { Alert, NativeModules, Text } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../src/services/api';
-import { createAppStoreOrder, payWithAppStore, recoverPurchases } from '../src/services/appStorePay';
+import { createAppStoreOrder, payWithAppStore, pendingPurchase, recoverPurchases, useAppStoreRecovery } from '../src/services/appStorePay';
 import PaymentCheckoutScreen from '../src/screens/payment/PaymentCheckoutScreen';
 
 jest.mock('../src/services/api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() }, getAuthToken: jest.fn(async () => 'token'), getUserRole: jest.fn(async () => 'member') }));
@@ -11,9 +12,11 @@ const post = api.post as jest.Mock;
 const native = { product: jest.fn(), purchase: jest.fn(), unfinished: jest.fn(), finish: jest.fn() };
 const serverOrder = { orderId: 'ord_1', productId: 'activ.membership.neo.10000', appAccountToken: 'uuid', planName: 'Neo' };
 const signed = { id: '77', signed: 'jws' };
-const refused = (status: number) => Object.assign(new Error('refused'), { response: { status } });
+const refused = (status: number, data: any = {}) => Object.assign(new Error('refused'), { response: { status, data } });
+const get = api.get as jest.Mock;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.removeItem('activ_app_store_pending');
   jest.clearAllMocks();
   (NativeModules as any).ActivStore = native;
   native.product.mockResolvedValue({ id: serverOrder.productId, displayPrice: '₹10,000.00' });
@@ -61,11 +64,61 @@ test('cancelled and pending purchases activate nothing', async () => {
 test('interrupted purchases are recovered, and an unconfirmed one blocks a second payment', async () => {
   native.unfinished.mockResolvedValue([signed]);
   post.mockResolvedValueOnce({ data: {} });
-  await expect(recoverPurchases()).resolves.toEqual({ recovered: 1, waiting: false });
+  await expect(recoverPurchases()).resolves.toMatchObject({ recovered: 1, waiting: false });
   post.mockRejectedValueOnce(new Error('offline'));
-  await expect(recoverPurchases()).resolves.toEqual({ recovered: 0, waiting: true });
-  post.mockRejectedValueOnce(refused(403));
-  await expect(recoverPurchases()).resolves.toEqual({ recovered: 0, waiting: false });
+  await expect(recoverPurchases()).resolves.toMatchObject({ recovered: 0, waiting: true, problem: '' });
+});
+
+test('only a named final refusal is ignored; any other may be money already taken', async () => {
+  native.unfinished.mockResolvedValue([signed]);
+  post.mockRejectedValueOnce(refused(403, { reason: 'other_member' }));
+  await expect(recoverPurchases()).resolves.toMatchObject({ waiting: false });
+  post.mockRejectedValueOnce(refused(400, { message: 'This order was already paid.' }));
+  const kept = await recoverPurchases();
+  expect(kept.waiting).toBe(true);
+  expect(kept.problem).toContain('contact ACTIV with App Store payment 77');
+  expect(native.finish).not.toHaveBeenCalled();
+});
+
+test('recovery runs once at a time and leaves a purchase in progress to the checkout', async () => {
+  native.unfinished.mockResolvedValue([signed]);
+  post.mockResolvedValue({ data: {} });
+  await Promise.all([recoverPurchases(), recoverPurchases()]);
+  expect(post).toHaveBeenCalledTimes(1);
+  let release: any;
+  native.purchase.mockReturnValue(new Promise(resolve => { release = resolve; }));
+  const buying = payWithAppStore({ ...serverOrder, displayPrice: 'x' });
+  await Promise.resolve();
+  await expect(recoverPurchases()).resolves.toMatchObject({ recovered: 0, waiting: false });
+  expect(post).toHaveBeenCalledTimes(1);
+  release({ status: 'cancelled' });
+  await buying;
+});
+
+test('a payment waiting for approval is remembered until its order is settled', async () => {
+  native.purchase.mockResolvedValue({ status: 'pending' });
+  await payWithAppStore({ ...serverOrder, displayPrice: 'x' });
+  get.mockResolvedValueOnce({ data: { data: { status: 'created' } } });
+  await expect(pendingPurchase()).resolves.toBe(true);
+  get.mockResolvedValueOnce({ data: { data: { status: 'paid' } } });
+  await expect(pendingPurchase()).resolves.toBe(false);
+  get.mockRejectedValueOnce(refused(403));
+  await expect(pendingPurchase()).resolves.toBe(false);
+});
+
+test('a paid member opening the app gets an interrupted purchase finished; a guest does not', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  native.unfinished.mockResolvedValue([signed]);
+  post.mockResolvedValue({ data: {} });
+  const Probe = ({ home }: { home: string }) => { useAppStoreRecovery(home); return null; };
+  let tree: any;
+  await act(async () => { tree = renderer.create(<Probe home="PublicExplore" />); });
+  expect(native.unfinished).not.toHaveBeenCalled();
+  await act(async () => { tree.update(<Probe home="PaidDashboard" />); });
+  expect(native.finish).toHaveBeenCalledWith('77');
+  expect(alert).toHaveBeenCalledWith('Payment confirmed', expect.any(String));
+  await act(async () => { tree.unmount(); });
+  alert.mockRestore();
 });
 
 const render = async (params: any) => {
@@ -100,5 +153,14 @@ test('checkout says what is wrong when Apple does not have the plan', async () =
   native.product.mockResolvedValue(null);
   const view = await render({ orderType: 'membership', planId: 'neo' });
   expect(view.texts()).toContain('not available in the App Store');
+  await view.done();
+});
+
+test('checkout does not offer Pay again while a payment waits for approval', async () => {
+  native.purchase.mockResolvedValue({ status: 'pending' });
+  const view = await render({ orderType: 'membership', planId: 'neo' });
+  await view.press(/^Pay/);
+  expect(view.texts()).toContain('Please do not pay again');
+  expect(view.texts()).not.toMatch(/Pay ₹/);
   await view.done();
 });

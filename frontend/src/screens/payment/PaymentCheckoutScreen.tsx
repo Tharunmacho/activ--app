@@ -1,6 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import { paysWithAppStore } from '../../config/storeFeatures';
-import { AppStoreOrder, createAppStoreOrder, payWithAppStore, recoverPurchases, storeError, storeErrorText } from '../../services/appStorePay';
+import { AppStoreOrder, createAppStoreOrder, payWithAppStore, pendingPurchase, recoverPurchases, storeError, storeErrorText } from '../../services/appStorePay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api, { getAuthToken, getUserRole } from '../../services/api';
 import { View, Text, StyleSheet, Linking, Alert, BackHandler } from 'react-native';
@@ -55,6 +55,8 @@ try {
  */
 
 type Phase = 'preparing' | 'confirm' | 'webview' | 'browser' | 'paying' | 'error' | 'bookingDone';
+
+const WAITING_FOR_APPROVAL = 'The App Store is still processing your payment. ACTIV is updated when it is approved. Please do not pay again. If it was declined, you can try again after a day.';
 
 const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
   const s = useLegacyAppearance(legacyAppearance_s);
@@ -143,11 +145,13 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
     try {
       if (appStore) {
         // Money already taken is confirmed first; a second purchase is never offered over it.
-        const { recovered, waiting } = await recoverPurchases();
+        const { recovered, waiting, problem } = await recoverPurchases();
         if (!isCurrent()) return;
         if (recovered) { navigation.replace(orderType === 'company_listing' ? 'ManageCompanies' : 'PaymentSuccess', {}); return; }
-        if (waiting) throw storeError('Your earlier App Store payment is still being confirmed. Please try again in a moment. You will not be charged twice.');
+        if (waiting) throw storeError(problem || 'Your earlier App Store payment is still being confirmed. Please try again in a moment. You will not be charged twice.');
         if (resumeOrderId) { currentOrderId.current = resumeOrderId; goResult(); return; }
+        if (await pendingPurchase()) throw storeError(WAITING_FOR_APPROVAL);
+        if (!isCurrent()) return;
         const order = await createAppStoreOrder(orderType === 'company_listing'
           ? { companyId } : { planId, applicationId: applicationId || undefined, upgrade, commencementYear });
         if (!isCurrent()) return;
@@ -281,8 +285,8 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
       const outcome = await payWithAppStore(appStoreOrder);
       if (!mounted.current) return;
       if (outcome === 'paid') { goResult(); return; }
+      if (outcome === 'pending') { setError(WAITING_FOR_APPROVAL); setPhase('error'); return; }
       setPhase('confirm');
-      if (outcome === 'pending') Alert.alert('Waiting for approval', 'The App Store is still processing this payment. Your membership is updated when it is approved. Please do not pay again.');
     } catch (err) {
       if (!mounted.current) return;
       setError(storeErrorText(err, 'The payment did not go through.'));

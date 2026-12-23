@@ -1,6 +1,9 @@
-import { NativeModules } from 'react-native';
+import { useEffect } from 'react';
+import { Alert, AppState, NativeModules } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
 import { errorText } from '../ui/data';
+import { paysWithAppStore } from '../config/storeFeatures';
 
 /**
  * Apple In-App Purchase (ios/Activ/ActivStore.swift).
@@ -37,7 +40,7 @@ export async function createAppStoreOrder(input: {
   // An older server would answer with a web order, which this phone cannot pay.
   if (!order?.orderId || !order?.productId || !order?.appAccountToken) throw storeError('App Store payments are not ready yet. Please try again later.');
   const product = await native.product(order.productId);
-  if (!product?.displayPrice) throw storeError('This plan is not available in the App Store right now. Please contact the ACTIV office.');
+  if (!product?.displayPrice) throw storeError('This plan is not available in the App Store right now. Please try again later.');
   return {
     orderId: String(order.orderId), productId: String(order.productId), appAccountToken: String(order.appAccountToken),
     planName: String(order.planName || ''), displayPrice: String(product.displayPrice),
@@ -49,32 +52,92 @@ const confirm = async (transaction: Signed) => {
   await store().finish(transaction.id);
 };
 
-export async function payWithAppStore(order: AppStoreOrder): Promise<'paid' | 'pending' | 'cancelled'> {
-  const result = await store().purchase(order.productId, order.appAccountToken);
-  if (result?.status === 'cancelled') return 'cancelled';
-  if (result?.status !== 'purchased' || !result?.transaction?.signed) return 'pending';
-  try { await confirm(result.transaction); }
-  catch (err: any) {
-    if (err?.response?.data?.message && Number(err.response.status) < 500) throw err;
-    throw storeError('Your payment went through, but ACTIV could not confirm it yet. Please try again. You will not be charged twice.');
+/** Refusals that are final for this phone. Any other may be money Apple has taken, so it is never ignored. */
+const FINAL = ['other_member', 'refunded', 'test_payment'];
+const refusal = (err: any): string => {
+  const status = Number(err?.response?.status || 0);
+  return status >= 400 && status < 500 && status !== 401 && status !== 429 ? String(err?.response?.data?.message || '') : '';
+};
+
+let paying = false;
+let recovering: Promise<Recovery> | null = null;
+export interface Recovery { recovered: number; waiting: boolean; problem: string }
+
+const PENDING_KEY = 'activ_app_store_pending';
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A payment waiting for a parent or a bank is not listed by StoreKit, so it is remembered here for a day. */
+export async function pendingPurchase(): Promise<boolean> {
+  try {
+    const saved = JSON.parse((await AsyncStorage.getItem(PENDING_KEY)) || 'null');
+    if (!saved?.orderId || Date.now() - Number(saved.at || 0) > DAY) return false;
+    const res = await api.get(`/payment/order/${encodeURIComponent(saved.orderId)}`);
+    return (res?.data?.data || res?.data || {}).status === 'created';
+  } catch (err: any) {
+    if (!err?.response) throw err; // offline: unknown is not "no"
+    return false; // another member's order, or gone
   }
-  return 'paid';
+}
+
+export async function payWithAppStore(order: AppStoreOrder): Promise<'paid' | 'pending' | 'cancelled'> {
+  if (recovering) await recovering.catch(() => undefined);
+  paying = true;
+  try {
+    const result = await store().purchase(order.productId, order.appAccountToken);
+    if (result?.status === 'cancelled') return 'cancelled';
+    if (result?.status !== 'purchased' || !result?.transaction?.signed) {
+      await AsyncStorage.setItem(PENDING_KEY, JSON.stringify({ orderId: order.orderId, at: Date.now() })).catch(() => undefined);
+      return 'pending';
+    }
+    try { await confirm(result.transaction); }
+    catch (err: any) {
+      if (refusal(err)) throw storeError(`${refusal(err)} App Store payment ${result.transaction.id}.`);
+      throw storeError('Your payment went through, but ACTIV could not confirm it yet. Please try again. You will not be charged twice.');
+    }
+    return 'paid';
+  } finally { paying = false; }
 }
 
 /**
  * Send any purchase the server has not confirmed. `waiting` is true when one
- * may still belong to this member, so nobody is asked to pay twice.
+ * may still belong to this member, so nobody is asked to pay twice; `problem`
+ * is what the server said about it. Callers share one run.
  */
-export async function recoverPurchases(): Promise<{ recovered: number; waiting: boolean }> {
+export function recoverPurchases(): Promise<Recovery> {
+  // The payment sheet closing also counts as "app opened"; the checkout confirms its own purchase.
+  if (paying) return Promise.resolve({ recovered: 0, waiting: false, problem: '' });
+  if (!recovering) recovering = recover().finally(() => { recovering = null; });
+  return recovering;
+}
+
+async function recover(): Promise<Recovery> {
   const list: Signed[] = (await store().unfinished()) || [];
-  let recovered = 0;
-  let waiting = false;
+  const result: Recovery = { recovered: 0, waiting: false, problem: '' };
   for (const transaction of list) {
-    try { await confirm(transaction); recovered += 1; }
+    try { await confirm(transaction); result.recovered += 1; }
     catch (err: any) {
-      // Refused for good (another member's, refunded or a test payment); anything else is retried.
-      if (![400, 403, 404].includes(Number(err?.response?.status))) waiting = true;
+      if (FINAL.includes(String(err?.response?.data?.reason || ''))) continue;
+      result.waiting = true;
+      if (refusal(err)) result.problem = `${refusal(err)} Please contact ACTIV with App Store payment ${transaction.id}.`;
     }
   }
-  return { recovered, waiting };
+  if (result.recovered) await AsyncStorage.removeItem(PENDING_KEY).catch(() => undefined);
+  return result;
+}
+
+const MEMBER_HOMES = ['MemberMain', 'PaidDashboard'];
+
+/** Finish interrupted or later-approved purchases whenever a signed-in member opens the app. */
+export function useAppStoreRecovery(home: string) {
+  useEffect(() => {
+    if (!paysWithAppStore() || !MEMBER_HOMES.includes(home) || !NativeModules.ActivStore?.unfinished) return undefined;
+    const run = () => {
+      recoverPurchases()
+        .then(r => { if (r.recovered) Alert.alert('Payment confirmed', 'Your App Store payment has been confirmed. Thank you.'); })
+        .catch(() => undefined);
+    };
+    run();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') run(); });
+    return () => listener.remove();
+  }, [home]);
 }

@@ -97,6 +97,7 @@ import {
 
 import ErrorBoundary from './src/components/ErrorBoundary';
 import AppUpdateGate from './src/components/AppUpdateGate';
+import { useAppStoreRecovery } from './src/services/appStorePay';
 import NotificationPermissionPrompt from './src/components/NotificationPermissionPrompt';
 import { RootStackParamList } from './src/types';
 
@@ -122,8 +123,11 @@ function AppContent() {
       background: palette.canvas, card: palette.card, text: palette.text, border: palette.border, notification: palette.red },
   };
   const [notificationEntryReady, setNotificationEntryReady] = useState(false);
+  const [home, setHome] = useState('');
+  useAppStoreRecovery(home);
   const updateNotificationEntry = () => {
     const state = navigationRef.getRootState();
+    setHome(state?.routes[0]?.name || '');
     const home = state?.routes[state.index || 0]?.name;
     setNotificationEntryReady(!!home && ['PublicExplore', 'MemberMain', 'PaidDashboard', 'BlockDashboard', 'DistrictDashboard', 'StateDashboard', 'SuperAdminDashboard', 'EventsAdminHome'].includes(home));
   };

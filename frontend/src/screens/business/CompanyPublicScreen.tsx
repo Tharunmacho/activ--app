@@ -17,6 +17,7 @@ import { governmentSchemes } from '../../utils/governmentSchemes';
 import { businessPhotoItems } from '../../utils/businessPhotos';
 import { CompanyShareButton } from '../../components/BusinessShareButton';
 import CatalogueAlbum from '../../components/CatalogueAlbum';
+import ReportCard from '../../components/ReportCard';
 import { BizSectionTitle, BizStatePage, CoverHero, GlassTag } from './businessKit';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CompanyPublic'>;
@@ -113,6 +114,7 @@ const CompanyPublicScreen: React.FC<Props> = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [albumAt, setAlbumAt] = useState<number | null>(null);
   const [photosAt, setPhotosAt] = useState<number | null>(null);
   const photoItems = useMemo(() => businessPhotoItems(company), [company]);
@@ -291,6 +293,13 @@ const CompanyPublicScreen: React.FC<Props> = ({ navigation, route }) => {
           ) : null}
           {company?.email ? <ContactAction kind="email" onPress={() => open(`mailto:${company.email}`)} /> : null}
         </FadeInUp>
+      ) : null}
+
+      {!isOwner ? (
+        <View style={[styles.gutter, { marginTop: SPACE.md }]}>
+          {reporting ? <ReportCard title={`Report ${company?.businessName || 'company'}`} target={{ companyId: String(company?._id || companyId) }} onClose={() => setReporting(false)} />
+            : <GradientButton tone="business" label="Report" icon="flag" variant="outline" accessibilityLabel="Report this company" onPress={() => setReporting(true)} />}
+        </View>
       ) : null}
 
       {/* ---- about */}

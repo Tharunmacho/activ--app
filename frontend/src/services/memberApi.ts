@@ -163,9 +163,9 @@ export const unblockConversation = async (conversationId: string) =>
   unwrap<any>(await api.delete(`/messages/${encodeURIComponent(conversationId)}/block`), {});
 
 export type ReportReason = 'spam' | 'harassment' | 'offensive' | 'impersonation' | 'other';
-export type ReportTarget = { memberId?: string; conversationId?: string; messageId?: string };
+export type ReportTarget = { memberId?: string; conversationId?: string; messageId?: string; companyId?: string };
 
-/** Report a member, a conversation or one message to the ACTIV team. */
+/** Report a member, a company page, a conversation or one message to the ACTIV team. */
 export const reportContent = async (target: ReportTarget, reason: ReportReason, details = '') =>
   unwrap<any>(await api.post('/messages/report', { ...target, reason, details }), {});
 

@@ -328,7 +328,8 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
 
   const showBar = !blocked && !notApproved && plans.length > 0;
   const payLabel = selected
-    ? `${renewing ? 'Renew' : 'Pay'} ${money(selected.price)}`
+    // On iPhone the App Store names the price, on the next screen.
+    ? paysWithAppStore() ? 'Continue' : `${renewing ? 'Renew' : 'Pay'} ${money(selected.price)}`
     : 'Choose a plan';
 
   if (viewingCurrentPlan) {
