@@ -1,6 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Share, Alert } from 'react-native';
+import { View, StyleSheet, Share, Alert, Platform } from 'react-native';
 import {
   Notice, BottomActionBar, FilterChips, Skeleton, SPACE, asArray, errorText,
   PremiumPage, PremiumPageHeader, CertificateSeal3D, GlassIconButton, GradientButton, SurfaceCard, StateView,
@@ -212,7 +212,7 @@ const DonationDocumentScreen = ({ navigation, route }: any) => {
   return (
     <PremiumPage
       header={header}
-      footer={(
+      footer={Platform.OS === 'ios' ? undefined : (
         <BottomActionBar note="Your PDF saves directly to Downloads on this device.">
           <GradientButton label="Download PDF" icon="download" onPress={downloadPdf} loading={savingPdf} style={s.flex} />
         </BottomActionBar>

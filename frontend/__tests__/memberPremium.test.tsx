@@ -201,7 +201,9 @@ describe.each([[false, false], [false, true], [true, false], [true, true]])('das
     expect(navigation.navigate).toHaveBeenCalledWith('MemberDocuments');
     if (paid) {
       const labels = tree.root.findAllByType(Text).map((node: any) => String(node.props.children));
-      for (const label of ['Events booked', 'Unread messages', 'New alerts']) {
+      // The iPhone app has no member messages, so it shows no unread count (config/storeFeatures).
+      expect(labels.includes('Unread messages')).toBe(require('react-native').Platform.OS !== 'ios');
+      for (const label of ['Events booked', 'New alerts']) {
         expect(labels.filter((text: string) => text === label)).toHaveLength(1);
         expect(labels.indexOf(label)).toBeLessThan(labels.indexOf('Upcoming Events'));
       }

@@ -49,7 +49,8 @@ export function DashboardHeader({
   art?: React.ReactNode;
   status?: 'online' | 'verified' | 'pending';
   onMenu: () => void;
-  onMessages: () => void;
+  /** Absent where the build has no member messages (iPhone). */
+  onMessages?: () => void;
   onBell: () => void;
   messages?: number;
   bell?: number;
@@ -62,12 +63,14 @@ export function DashboardHeader({
         <GlassIconButton icon="menu" onPress={onMenu} accessibilityLabel="Open menu" />
         <BrandLogo size="sm" style={h.logo} />
         <View style={{ flex: 1 }} />
+        {onMessages ? (
         <GlassIconBadgeButton
           icon="chat-bubble-outline"
           badge={messages}
           onPress={onMessages}
           accessibilityLabel={messages > 0 ? `Messages, ${messages} unread` : 'Messages'}
         />
+        ) : null}
         <GlassIconBadgeButton
           icon="notifications-none"
           badge={bell}

@@ -1,3 +1,4 @@
+import { hasPaidNetwork, hasLifetimeRequest } from '../../config/storeFeatures';
 import React from 'react';
 import MemberMenuScreen from '../../screens/member/MemberMenuScreen';
 import NotificationScreen from '../../screens/member/NotificationScreen';
@@ -22,6 +23,7 @@ import MemberDonationsScreen from '../../screens/payment/MemberDonationsScreen';
 import WebsiteViewerScreen from '../../screens/member/website/WebsiteViewerScreen';
 import PublicContentScreen from '../../screens/public/PublicContentScreen';
 import PublicInfoScreen from '../../screens/public/PublicInfoScreen';
+import NotInAppScreen from '../../screens/shared/NotInAppScreen';
 
 /**
  * The member area's NEW stack screens (types in types/routes/member.ts).
@@ -48,15 +50,17 @@ import PublicInfoScreen from '../../screens/public/PublicInfoScreen';
  *   WebsiteViewer         one page of the public website (Explore ACTIV), in-app
  */
 const noHeader = { headerShown: false };
+/** Paid network screens are not part of the iPhone app (config/storeFeatures). */
+const network = (screen: any) => (hasPaidNetwork() ? screen : NotInAppScreen);
 
 export const memberScreens = (Stack: any) => (
   <>
     <Stack.Screen name="MemberMenu" component={MemberMenuScreen} options={noHeader} />
     <Stack.Screen name="MemberNotifications" component={NotificationScreen} options={noHeader} />
-    <Stack.Screen name="MemberDirectory" component={MemberDirectoryScreen} options={noHeader} />
-    <Stack.Screen name="DirectoryProfile" component={DirectoryProfileScreen} options={noHeader} />
-    <Stack.Screen name="MemberMessages" component={MemberMessagesScreen} options={noHeader} />
-    <Stack.Screen name="MessageThread" component={MessageThreadScreen} options={noHeader} />
+    <Stack.Screen name="MemberDirectory" component={network(MemberDirectoryScreen)} options={noHeader} />
+    <Stack.Screen name="DirectoryProfile" component={network(DirectoryProfileScreen)} options={noHeader} />
+    <Stack.Screen name="MemberMessages" component={network(MemberMessagesScreen)} options={noHeader} />
+    <Stack.Screen name="MessageThread" component={network(MessageThreadScreen)} options={noHeader} />
     <Stack.Screen name="MemberEvents" component={MemberEventsScreen} options={noHeader} />
     <Stack.Screen name="MemberEventDetail" component={MemberEventDetailScreen} options={noHeader} />
     <Stack.Screen name="EventBooking" component={EventBookingScreen} options={noHeader} />
@@ -69,7 +73,7 @@ export const memberScreens = (Stack: any) => (
     <Stack.Screen name="MemberHelp" component={MemberHelpScreen} options={noHeader} />
     <Stack.Screen name="AccountSettings" component={AccountSettingsScreen} options={noHeader} />
     <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={noHeader} />
-    <Stack.Screen name="PlatinumRequest" component={PlatinumRequestScreen} options={noHeader} />
+    <Stack.Screen name="PlatinumRequest" component={hasLifetimeRequest() ? PlatinumRequestScreen : NotInAppScreen} options={noHeader} />
     <Stack.Screen name="MemberDonations" component={MemberDonationsScreen} options={noHeader} />
     <Stack.Screen name="WebsiteViewer" component={WebsiteViewerScreen} options={noHeader} />
     <Stack.Screen name="PublicContent" component={PublicContentScreen} options={noHeader} />

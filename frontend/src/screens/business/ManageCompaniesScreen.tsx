@@ -2,6 +2,7 @@ import { useAppTheme, useThemeStyles } from '../../ui/AppTheme';
 import type { AppTheme } from '../../ui/AppTheme';
 // Manage Companies — every company under the membership, the ONE place a
 // company switch is made from a list. Premium (business tone, violet).
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React, { useState, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -273,10 +274,10 @@ function CompanyCard({ company, active, onUse, onPreview, onView, onEdit, onProd
 
       <View style={styles.actions}>
         {company?.publication?.membershipNumber ? <Text style={styles.meta}>Membership ID: {company.publication.membershipNumber}</Text> : null}
-        {company?.publication?.paymentRequired ? <Text style={styles.meta}>Private draft · Only you can see it. Pay this company’s plan to appear in search and receive its own membership ID.</Text> : null}
+        {company?.publication?.paymentRequired ? <Text style={styles.meta}>{hasPaidNetwork() ? 'Private draft · Only you can see it. Pay this company’s plan to appear in search and receive its own membership ID.' : 'Private draft · Only you can see it.'}</Text> : null}
         <View style={styles.actionRow}>
           <SoftAction icon="workspace-premium" label="Certificate" onPress={onCertificate} />
-          {company?.publication?.paymentRequired ? <SoftAction icon="campaign" label="Publish company" onPress={onPromote} /> : null}
+          {company?.publication?.paymentRequired && hasPaidNetwork() ? <SoftAction icon="campaign" label="Publish company" onPress={onPromote} /> : null}
         </View>
         <View style={styles.actionRow}>
           <SoftAction icon="visibility" label="View" onPress={onView} accessibilityLabel={`View ${company?.businessName || 'company'}`} />

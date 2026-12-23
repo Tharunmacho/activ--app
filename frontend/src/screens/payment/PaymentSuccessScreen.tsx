@@ -1,4 +1,5 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Share, TouchableOpacity, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -302,7 +303,7 @@ const PaymentSuccessScreen: React.FC<any> = ({ navigation, route }) => {
           <GroupTitle title="What you can do now" />
           <SurfaceCard style={s.gutter} padded={false}>
             <LinkRow icon="dashboard" title="Your member dashboard" onPress={() => navigation.reset({ index: 0, routes: [{ name: 'PaidDashboard' }] })} />
-            <LinkRow icon="groups" tone="teal" title="Find and message members" onPress={() => navigation.navigate('MemberDirectory')} />
+            {hasPaidNetwork() ? <LinkRow icon="groups" tone="teal" title="Find and message members" onPress={() => navigation.navigate('MemberDirectory')} /> : null}
             <LinkRow icon="event" tone="sky" title="Members-only events" onPress={() => navigation.navigate('MemberEvents')} last />
           </SurfaceCard>
         </FadeInUp>

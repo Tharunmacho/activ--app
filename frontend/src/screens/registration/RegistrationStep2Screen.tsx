@@ -298,7 +298,7 @@ const RegistrationStep2Screen: React.FC<Props> = ({ navigation, route }) => {
               value={region.block}
               options={(region.blocks || []).map((n) => n?.name || '').filter(Boolean)}
               onChange={region.setBlock}
-              placeholder={region.district ? (region.refreshing ? 'Loading blocks...' : !region.blocks.length ? 'No development blocks ? district only' : 'Select block') : 'Please select district first'}
+              placeholder={region.district ? (region.refreshing ? 'Loading blocks...' : !region.blocks.length ? 'No development blocks, district only' : 'Select block') : 'Please select district first'}
               disabled={submitting || !region.district || region.refreshing || !region.blocks.length}
               emptyText="No development blocks listed; your district is sufficient"
             />

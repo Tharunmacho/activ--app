@@ -1,7 +1,9 @@
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React from 'react';
 import CompanyPublicScreen from '../../screens/business/CompanyPublicScreen';
 import EditProductScreen from '../../screens/business/EditProductScreen';
 import TrustListScreen from '../../screens/business/TrustListScreen';
+import NotInAppScreen from '../../screens/shared/NotInAppScreen';
 import StockCentreScreen from '../../screens/business/StockCentreScreen';
 
 /**
@@ -16,7 +18,7 @@ export const businessScreens = (Stack: any) => (
   <>
     <Stack.Screen name="CompanyPublic" component={CompanyPublicScreen} options={{ headerShown: false }} />
     <Stack.Screen name="EditProduct" component={EditProductScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="TrustList" component={TrustListScreen} options={{ headerShown: false }} />
+    <Stack.Screen name="TrustList" component={hasPaidNetwork() ? TrustListScreen : NotInAppScreen} options={{ headerShown: false }} />
     <Stack.Screen name="StockCentre" component={StockCentreScreen} options={{ headerShown: false }} />
   </>
 );

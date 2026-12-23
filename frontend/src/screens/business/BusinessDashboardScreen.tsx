@@ -1,4 +1,5 @@
 // Business Dashboard — the member's business COMMAND CENTRE (premium, business tone: violet).
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Alert, ScrollView } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -434,10 +435,14 @@ const BusinessDashboardScreen: React.FC<BusinessDashboardProps> = ({ navigation 
                 : navigation.navigate('AddCompany'))} />
             <ToolTile icon="inventory" label="Stock" colors={CHIP.sky}
               onPress={() => navigation.navigate('StockCentre')} />
+            {hasPaidNetwork() ? (
             <ToolTile icon="travel-explore" label="ACTIV Network" colors={CHIP.plum}
               onPress={() => navigation.navigate('Discover')} />
+            ) : null}
+            {hasPaidNetwork() ? (
             <ToolTile icon="verified-user" label="Trust list" colors={CHIP.green}
               onPress={() => navigation.navigate('TrustList')} />
+            ) : null}
             <ToolTile icon="apartment" label="My companies" colors={CHIP.amber}
               onPress={() => navigation.navigate('ManageCompanies')} badge={companiesCount > 1 ? String(companiesCount) : undefined} />
             <ToolTile icon="public" label="Public page" colors={CHIP.gold}

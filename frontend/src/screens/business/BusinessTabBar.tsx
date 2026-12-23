@@ -1,4 +1,5 @@
 import { AppTheme, useAppTheme, useThemeStyles } from '../../ui/AppTheme';
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,7 +38,7 @@ export function BusinessTabBar({ active, onPress }: {
   const bottom = Math.max(Number(insets?.bottom || 0), SPACE.sm);
   return (
     <View style={[styles.bar, { paddingBottom: bottom, shadowColor: p.shadow }]} accessibilityRole="tablist">
-      {TABS.map((t) => {
+      {TABS.filter((t) => hasPaidNetwork() || (t.key !== 'discover' && t.key !== 'analytics')).map((t) => {
         const on = t.key === active;
         return (
           <PressableScale

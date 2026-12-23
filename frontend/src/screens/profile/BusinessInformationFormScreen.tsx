@@ -1,4 +1,5 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
+import { hasLifetimeRequest } from '../../config/storeFeatures';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Alert, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -244,7 +245,7 @@ const BusinessInformationFormScreen: React.FC<Props> = ({ navigation, route, edi
       ) : null}
 
       {/* Website PlatinumNotice: for anyone joining as a business, at the foot of the step. */}
-      {doingBusiness !== 'no' ? (
+      {doingBusiness !== 'no' && hasLifetimeRequest() ? (
         <PlatinumApplicationCard onApply={() => (navigation as any).navigate('PlatinumRequest')} />
       ) : null}
     </FormScreen>

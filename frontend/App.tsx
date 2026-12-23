@@ -7,6 +7,8 @@ import { DarkTheme, DefaultTheme } from '@react-navigation/native';
  * @format
  */
 
+import { hasPaidNetwork } from './src/config/storeFeatures';
+import NotInAppScreen from './src/screens/shared/NotInAppScreen';
 import React, { useEffect, useState } from 'react';
 import { initAnalytics, trackScreen } from './src/services/analytics';
 import { usePushNotifications, flushPushNavigation } from './src/services/pushNotifications';
@@ -285,12 +287,12 @@ function AppContent() {
           />
           <Stack.Screen 
             name="Discover" 
-            component={DiscoverScreen}
+            component={hasPaidNetwork() ? DiscoverScreen : NotInAppScreen}
             options={{ headerShown: false }}
           />
           <Stack.Screen 
             name="Analytics" 
-            component={AnalyticsScreen}
+            component={hasPaidNetwork() ? AnalyticsScreen : NotInAppScreen}
             options={{ headerShown: false }}
           />
           <Stack.Screen 

@@ -121,7 +121,7 @@ export function ExploreZones({ zones, openPage, onSeeAll, variant = 'directory' 
       })}
     </ScrollView>
     <PremiumSelect key={zone?.slug || 'all-zones'} label="Find your state" icon="place" strong
-      value={selectedState?.name || ''} placeholder={states.length ? 'Choose a state' : 'State pages coming soon'}
+      value={selectedState?.name || ''} placeholder={states.length ? 'Choose a state' : 'No state pages yet'}
       options={states.map(item => item.name)} disabled={!states.length} onChange={chooseState} />
     {filtered && <View style={s.filterSummary}>
       <Text style={s.filterSummaryText} accessibilityLiveRegion="polite">{selectedState?.name || zone?.label}</Text>

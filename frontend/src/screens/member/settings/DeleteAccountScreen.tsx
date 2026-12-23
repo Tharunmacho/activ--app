@@ -65,7 +65,7 @@ const DeleteAccountScreen = ({ navigation }: any) => {
       await logout();
     } catch (err) { console.warn('Session clear safely caught:', err); }
     navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
-    Alert.alert('Account deleted', 'Your ACTIV account and its data have been permanently deleted.');
+    Alert.alert('Account deleted', 'Your ACTIV account has been permanently deleted.');
   };
 
   const header = <PremiumPageHeader eyebrow="Settings" title="Delete account" subtitle="Permanently delete your account and data" onBack={() => { if (!busy) navigation.goBack(); }} />;
@@ -89,7 +89,7 @@ const DeleteAccountScreen = ({ navigation }: any) => {
             <Text style={styles.text}>{line}</Text>
           </View>
         ))}
-        <Text style={styles.note}>Event booking, donation and some payment records may be kept where the law or accounting rules require it.</Text>
+        <Text style={styles.note}>Event booking, donation and some payment records may be kept where the law or accounting rules require it. Reports about abuse, including reported messages and files, and messages sent through our public contact form are also kept. Your membership number is retained so it is never reused.</Text>
         <Notice kind="warning" title="This cannot be undone" text="Deletion happens immediately. It does not refund a membership payment, and joining again needs a new registration." style={styles.notice} />
       </SurfaceCard>
 

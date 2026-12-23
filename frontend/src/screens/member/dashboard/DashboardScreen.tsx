@@ -1,4 +1,5 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
+import { hasPaidNetwork } from '../../../config/storeFeatures';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Linking, Alert, ScrollView, Share } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -53,7 +54,7 @@ import { invalidateWebsiteContent } from '../../../services/websiteContent';
 const BUSINESS_BENEFITS: { icon: string; title: string; detail: string; tone: ChipTone }[] = [
   { icon: 'trending-up', title: 'Grow Your Reach', detail: 'Connect with more customers', tone: 'green' },
   { icon: 'verified-user', title: 'Verified & Trusted', detail: 'Build credibility for your business', tone: 'blue' },
-  { icon: 'auto-awesome', title: 'Premium Benefits', detail: 'Unlock exclusive business tools', tone: 'amber' },
+  { icon: 'auto-awesome', title: 'Member Benefits', detail: 'Events, guidance and business meets', tone: 'amber' },
 ];
 
 const MEMBERSHIP_BENEFITS: { icon: string; title: string; detail: string; tone: ChipTone }[] = [
@@ -66,6 +67,9 @@ const MEMBERSHIP_BENEFITS: { icon: string; title: string; detail: string; tone: 
   { icon: 'storefront', title: 'Publish your catalogue', detail: 'Put your products in front of every member of the network.', tone: 'navy' },
   { icon: 'insights', title: 'Reach and analytics', detail: 'See how many members view your profile and your catalogue.', tone: 'sky' },
 ];
+/** The network benefits are not part of the iPhone app, so it does not advertise them. */
+const NETWORK_BENEFITS = ['Message any member', 'Listed in ACTIV Network', 'Publish your catalogue'];
+const membershipBenefits = MEMBERSHIP_BENEFITS.filter((b) => hasPaidNetwork() || !NETWORK_BENEFITS.includes(b.title));
 
 /** Website STAGE_CHIP — the stage nodes above the timeline. */
 const STAGE_CHIP: Record<StageState, { label: string; fg: string; bg: string }> = {
@@ -383,7 +387,7 @@ const DashboardScreen = ({ navigation }: any) => {
         : nextMilestone(access) ? "Let's complete your membership journey" : "You're all set."}
       art={<ApprovalJourney3D size={92} />}
       onMenu={() => navigation.navigate('MemberMenu')}
-      onMessages={() => navigation.navigate('MemberMessages')}
+      onMessages={hasPaidNetwork() ? () => navigation.navigate('MemberMessages') : undefined}
       onBell={() => navigation.navigate('MemberNotifications')}
       bell={bell}
     >
@@ -620,12 +624,14 @@ const DashboardScreen = ({ navigation }: any) => {
           <ExploreActiv navigation={navigation} refreshKey={exploreKey} sections={['contact', 'legal']} />
 
           {/* ---------------- What your membership unlocks */}
-          <PremiumSectionHeader title="What your membership unlocks" />
+          <PremiumSectionHeader title={hasPaidNetwork() ? 'What your membership unlocks' : 'What your membership includes'} />
           <PremiumCard style={styles.gutter}>
             <Text style={[styles.cardCopy, { marginTop: 0, marginBottom: SPACE.xs }]}>
-              ACTIV is a network before it is anything else. Activating your membership puts you in touch with every other member — and puts your business in front of them.
+              {hasPaidNetwork()
+                ? 'ACTIV is a network before it is anything else. Activating your membership puts you in touch with every other member — and puts your business in front of them.'
+                : 'ACTIV is a chamber of commerce. Your membership is of the association: its meets, events, guidance and certificates.'}
             </Text>
-            {MEMBERSHIP_BENEFITS.map((b, i) => <Benefit key={b.title} {...b} last={i === MEMBERSHIP_BENEFITS.length - 1} />)}
+            {membershipBenefits.map((b, i) => <Benefit key={b.title} {...b} last={i === membershipBenefits.length - 1} />)}
             <View style={styles.ctaBlock}>
               {cta.detail ? <Text style={[styles.cardCopy, { marginTop: 0 }]}>{cta.detail}</Text> : null}
               <GradientButton

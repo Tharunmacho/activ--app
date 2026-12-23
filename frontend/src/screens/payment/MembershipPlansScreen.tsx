@@ -1,5 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import { membershipValidityLabel } from '../../utils/membershipDates';
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, Alert } from 'react-native';
@@ -45,7 +46,9 @@ const AFTER_PAYMENT = [
   { icon: 'bolt', title: 'Instant activation', text: 'Your membership goes live the moment payment clears.' },
   { icon: 'description', title: 'Digital certificates', text: 'Membership and 80G certificates, ready to download.' },
   { icon: 'mark-email-read', title: 'Email & WhatsApp receipt', text: 'A confirmation with your Member ID, on both.' },
-  { icon: 'dashboard', title: 'Full member dashboard', text: 'Directory, messages, events and every benefit.' },
+  hasPaidNetwork()
+    ? { icon: 'dashboard', title: 'Full member dashboard', text: 'Directory, messages, events and every benefit.' }
+    : { icon: 'event', title: 'Meets and events', text: 'Business meets, conclaves and guidance from the association.' },
 ];
 
 /* The website's KIND_BENEFITS — per kind, so a student reads a student's reasons. */
@@ -53,7 +56,7 @@ const KIND_BENEFITS: Record<'student' | 'aspirant' | 'business', { icon: string;
   student: [
     { icon: 'handshake', title: 'Mentorship', text: 'Guidance from established ACTIV entrepreneurs while you study.' },
     { icon: 'event', title: 'Events & workshops', text: 'Invitations to conclaves, seminars and skill workshops.' },
-    { icon: 'groups', title: 'Learn and participate', text: 'Attend events and learning programmes. Upgrade to connect and chat with business members.' },
+    { icon: 'groups', title: 'Learn and participate', text: hasPaidNetwork() ? 'Attend events and learning programmes. Upgrade to connect and chat with business members.' : 'Attend events and learning programmes.' },
     { icon: 'account-balance', title: 'Schemes & funding', text: 'Updates on government schemes for first-generation entrepreneurs.' },
     { icon: 'workspace-premium', title: 'Membership certificate', text: 'An official ACTIV certificate for your résumé and portfolio.' },
     { icon: 'trending-up', title: 'Grow into business', text: 'Move to a Business membership the day you start trading.' },
@@ -61,15 +64,21 @@ const KIND_BENEFITS: Record<'student' | 'aspirant' | 'business', { icon: string;
   aspirant: [
     { icon: 'handshake', title: 'Start-up guidance', text: 'Mentors who have built businesses, for the one you are planning.' },
     { icon: 'account-balance', title: 'Schemes & funding', text: 'Stand-Up India, MSME and state schemes explained and announced.' },
-    { icon: 'groups', title: 'Member network', text: 'Suppliers, partners and customers in the ACTIV Network.' },
+    hasPaidNetwork()
+      ? { icon: 'groups', title: 'Member network', text: 'Suppliers, partners and customers in the ACTIV Network.' }
+      : { icon: 'groups', title: 'Networking meets', text: 'Meet suppliers, partners and customers at association events.' },
     { icon: 'event', title: 'Events & workshops', text: 'Invitations to conclaves, seminars and business programmes.' },
     { icon: 'storefront', title: 'Business account', text: 'Draft your company page and catalogue before you launch.' },
     { icon: 'workspace-premium', title: 'Membership certificate', text: 'An official ACTIV certificate with your Member ID.' },
   ],
   business: [
-    { icon: 'groups', title: 'B2B network', text: 'Find and message members across every region.' },
-    { icon: 'storefront', title: 'Company page & catalogue', text: 'Showcase your company and products to the association.' },
-    { icon: 'bar-chart', title: 'Reach analytics', text: 'See who views your company and products.' },
+    hasPaidNetwork()
+      ? { icon: 'groups', title: 'B2B network', text: 'Find and message members across every region.' }
+      : { icon: 'groups', title: 'Business networking', text: 'Meet members at regional business meets and forums.' },
+    ...(hasPaidNetwork() ? [
+      { icon: 'storefront', title: 'Company page & catalogue', text: 'Showcase your company and products to the association.' },
+      { icon: 'bar-chart', title: 'Reach analytics', text: 'See who views your company and products.' },
+    ] : [{ icon: 'handshake', title: 'Business guidance', text: 'Compliance and documentation guidance from the association.' }]),
     { icon: 'event', title: 'Members-only events', text: 'Conclaves, trade programmes and business meets.' },
     { icon: 'account-balance', title: 'Schemes & tenders', text: 'Updates on schemes and opportunities for SC/ST enterprises.' },
     { icon: 'workspace-premium', title: 'Certificates', text: 'Membership certificate and your 80G receipt.' },

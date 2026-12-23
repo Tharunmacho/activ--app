@@ -1,4 +1,5 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
+import { hasPaidNetwork } from '../../config/storeFeatures';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, Alert, Platform } from 'react-native';
@@ -122,7 +123,7 @@ const MemberMenuScreen = ({ navigation }: any) => {
   ];
   const account: Item[] = [
     { key: 'profile', label: 'My Profile', sub: 'Personal, business and financial details', icon: 'person-outline', tone: 'blue', go: () => navigation.navigate(paid ? 'PaidProfile' : 'MemberMain', paid ? undefined : { screen: 'Profile' }) },
-    { key: 'business', label: 'Business Account', sub: 'Companies, products and analytics', icon: 'storefront', tone: 'teal', go: () => navigation.navigate('BusinessDashboard') },
+    { key: 'business', label: 'Business Account', sub: hasPaidNetwork() ? 'Companies, products and analytics' : 'Companies and products', icon: 'storefront', tone: 'teal', go: () => navigation.navigate('BusinessDashboard') },
     {
       key: 'application', label: 'Application Status', sub: 'Track your review', icon: 'fact-check', tone: 'amber', onlyUnpaid: true,
       go: () => navigation.navigate('ApplicationStatus'),
@@ -136,10 +137,10 @@ const MemberMenuScreen = ({ navigation }: any) => {
     { key: 'docs', label: 'Documents', sub: 'What you have submitted', icon: 'folder-open', tone: 'amber', go: () => navigation.navigate('MemberDocuments') },
   ];
   const association: Item[] = [
-    { key: 'dir', label: 'ACTIV Network', sub: 'Find members and their businesses', icon: 'groups', tone: 'sky', paidOnly: true, go: gated('MemberDirectory') },
+    ...(hasPaidNetwork() ? [{ key: 'dir', label: 'ACTIV Network', sub: 'Find members and their businesses', icon: 'groups', tone: 'sky', paidOnly: true, go: gated('MemberDirectory') } as Item] : []),
     { key: 'events', label: 'Events', sub: 'Upcoming events and your tickets', icon: 'event', tone: 'rose', go: () => navigation.navigate('MemberEvents') },
     { key: 'updates', label: 'Association Updates', sub: 'News for your region', icon: 'campaign', tone: 'amber', go: () => navigation.navigate('AssociationUpdates') },
-    { key: 'msgs', label: 'Messages', sub: 'Talk to other members', icon: 'chat-bubble-outline', tone: 'green', paidOnly: true, go: gated('MemberMessages') },
+    ...(hasPaidNetwork() ? [{ key: 'msgs', label: 'Messages', sub: 'Talk to other members', icon: 'chat-bubble-outline', tone: 'green', paidOnly: true, go: gated('MemberMessages') } as Item] : []),
     { key: 'donate', label: 'Donate', sub: 'Support ACTIV · 80G receipts', icon: 'volunteer-activism', tone: 'rose', go: () => navigation.navigate('MemberDonations') },
     { key: 'gallery', label: 'Gallery', sub: 'Community albums and photographs', icon: 'collections', tone: 'sky', go: () => navigation.navigate('PublicContent', { path: '/gallery', title: 'Gallery' }) },
     { key: 'news', label: 'News', sub: 'Stories from the ACTIV community', icon: 'newspaper', tone: 'navy', go: () => navigation.navigate('PublicContent', { path: '/news', title: 'News' }) },
