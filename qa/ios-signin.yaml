@@ -5,7 +5,13 @@ appId: in.activ.membership
 - extendedWaitUntil: { visible: "Connect. Empower. Grow.", timeout: 60000, optional: true }
 - waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: { text: "Sign in", optional: true }
-- extendedWaitUntil: { visible: "Create an account", timeout: 30000, optional: true }
+- extendedWaitUntil: { visible: "Create an account", timeout: 12000, optional: true }
+- repeat:
+    times: 3
+    while: { notVisible: "Create an account" }
+    commands:
+      - tapOn: { text: "Sign in", optional: true }
+      - extendedWaitUntil: { visible: "Create an account", timeout: 12000, optional: true }
 - tapOn: "you@example\\.com"
 - inputText: "${EMAIL}"
 - tapOn: "Enter your password"
