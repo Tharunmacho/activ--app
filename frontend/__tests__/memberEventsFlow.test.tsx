@@ -61,7 +61,7 @@ const pressText = async (text: string, role = 'button') => {
   await act(async () => { button.props.onPress(); });
 };
 const openFilters = async () => {
-  const button = root().findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function' && textOf(node).startsWith('Filters'))[0];
+  const button = root().findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function' && textOf(node).includes('Filters'))[0];
   await act(async () => { button.props.onPress(); });
 };
 const edit = async (label: string, value: string) => {

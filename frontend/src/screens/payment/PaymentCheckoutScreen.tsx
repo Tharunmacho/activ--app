@@ -1,6 +1,6 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import { paysWithAppStore } from '../../config/storeFeatures';
-import { AppStoreOrder, createAppStoreOrder, payWithAppStore, pendingPurchase, recoverPurchases, storeError, storeErrorText } from '../../services/appStorePay';
+import { AppStoreOrder, createAppStoreOrder, payWithAppStore, pendingPurchase, recoverPurchases, STORE_PRICE_NOTE, storeError, storeErrorText } from '../../services/appStorePay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api, { getAuthToken, getUserRole } from '../../services/api';
 import { View, Text, StyleSheet, Linking, Alert, BackHandler } from 'react-native';
@@ -95,7 +95,7 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
   const mounted = useRef(true);
   const startVersion = useRef(0);
 
-  const goResult = useCallback((ret?: { orderId?: string; paymentId?: string; paymentStatus?: string }) => {
+  const goResult = useCallback((ret?: { orderId?: string; paymentId?: string; paymentStatus?: string; storePrice?: string }) => {
     if (handedOff.current) return;
     const id = currentOrderId.current.trim();
     if (ret?.orderId && ret.orderId !== id) {
@@ -113,6 +113,7 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
       orderId: id,
       paymentId: ret?.paymentId || undefined,
       paymentStatus: ret?.paymentStatus || undefined,
+      ...(ret?.storePrice ? { storePrice: ret.storePrice } : {}),
     });
   }, [navigation, context]);
 
@@ -284,7 +285,7 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
     try {
       const outcome = await payWithAppStore(appStoreOrder);
       if (!mounted.current) return;
-      if (outcome === 'paid') { goResult(); return; }
+      if (outcome === 'paid') { goResult({ storePrice: appStoreOrder.displayPrice }); return; }
       if (outcome === 'pending') { setError(WAITING_FOR_APPROVAL); setPhase('error'); return; }
       setPhase('confirm');
     } catch (err) {
@@ -348,7 +349,7 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
         <Overlap>
           <SurfaceCard style={s.gutter}>
             {[
-              { icon: 'lock', text: 'Your order uses ACTIV’s current price for this payment.', done: true },
+              { icon: 'lock', text: appStore ? 'The App Store shows you the full price before you pay.' : 'Your order uses ACTIV’s current price for this payment.', done: true },
               { icon: 'credit-card', text: appStore ? 'Payment is handled by the App Store.' : 'Card, UPI and net banking are handled by Instamojo.', done: !preparing },
               { icon: 'receipt-long', text: 'Your receipt appears the moment the payment is confirmed.', done: false },
             ].map((row, i) => (
@@ -471,6 +472,7 @@ const PaymentCheckoutScreen: React.FC<any> = ({ navigation, route }) => {
           {orderType === 'event_booking' ? <ReceiptLine label="Booking" value={bookingRef} /> : <ReceiptLine label={orderType === 'company_listing' ? 'Company' : 'Plan'} value={planName || planId} />}
           <ReceiptLine label="Charged by" value={appStore ? 'App Store' : 'ACTIV'} />
           <TotalBar label="Amount" value={amountText} />
+          {appStore ? <Text style={s.storeNote} maxFontSizeMultiplier={1.3}>{STORE_PRICE_NOTE}</Text> : null}
           <View style={s.trustGap} />
           <TrustLine icon="lock" tone="green" text="Review the current amount before confirming your payment." />
         </SurfaceCard>
@@ -484,6 +486,7 @@ const s = StyleSheet.create({
   stack: { flex: 1, gap: SPACE.sm },
   gutter: { marginHorizontal: SPACE.lg },
   notice: { marginHorizontal: SPACE.lg },
+  storeNote: { ...TYPE.caption, color: PALETTE.textMuted, marginTop: SPACE.sm },
   trustGap: { height: SPACE.lg },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   stepText: { ...TYPE.body, flex: 1, minWidth: 0, color: PALETTE.textSoft },

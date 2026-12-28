@@ -1,9 +1,9 @@
 import { AppTheme, useAppTheme, useThemeStyles } from '../../ui/AppTheme';
 import { hasPaidNetwork } from '../../config/storeFeatures';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { SPACE, SIZE, PressableScale } from '../../ui';
 
@@ -60,7 +60,7 @@ export function BusinessTabBar({ active, onPress }: {
                 <Icon name={t.icon} size={SIZE.iconLg - 2} color={PALETTE.textMuted} />
               </View>
             )}
-            <Text style={[styles.label, { textAlign: 'center', minHeight: 28 }, on && { color: p.accentDark, fontWeight: '800' }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{t.label}</Text>
+            <Text style={[styles.label, { textAlign: 'center', minHeight: Platform.OS === 'ios' ? 14 : 28 }, on && { color: p.accentDark, fontWeight: '800' }]} numberOfLines={Platform.OS === 'ios' ? 1 : 2} maxFontSizeMultiplier={1.2}>{Platform.OS === 'ios' && t.key === 'discover' ? 'Network' : t.label}</Text>
           </PressableScale>
         );
       })}

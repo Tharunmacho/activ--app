@@ -2,7 +2,7 @@ import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import React, { useRef, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Platform, StyleProp, ViewStyle, TouchableOpacity, Alert } from 'react-native';
 import { checkoutLinkKind, openPaymentApp } from '../../services/paymentAppLink';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {

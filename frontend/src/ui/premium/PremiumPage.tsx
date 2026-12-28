@@ -15,7 +15,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SPACE, Tone } from '../tokens';
@@ -140,6 +140,7 @@ function Chrome({ tone, children, safeBottom = false }: { tone: Tone; children: 
   return (
     <View style={[s.flex, { backgroundColor: canvas, paddingBottom: safeBottom ? Number(insets?.bottom || 0) : 0 }]}>
       <StatusBar barStyle="light-content" />
+      {Platform.OS === 'ios' ? <View testID="overscroll-backing" pointerEvents="none" style={[s.overscroll, { backgroundColor: p.top }]} /> : null}
       {Platform.OS === 'ios' ? (
         <KeyboardAvoidingView style={s.flex} behavior="padding">{children}</KeyboardAvoidingView>
       ) : children}
@@ -196,6 +197,7 @@ export function PremiumPage({
         style={s.flex}
         contentContainerStyle={[{ flexGrow: 1, backgroundColor: canvas, paddingBottom: footer ? SPACE.xl : Math.max(bottom, SPACE.lg) + SPACE.xxl }, contentStyle]}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         showsVerticalScrollIndicator={false}
         refreshControl={onRefresh ? (
           <RefreshControl
@@ -260,6 +262,7 @@ export function PremiumListPage<T>({
         maxToRenderPerBatch={10}
         windowSize={11}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         showsVerticalScrollIndicator={false}
         {...list}
         style={s.flex}
@@ -377,6 +380,7 @@ export function HeaderStatRow({ children, style }: { children: React.ReactNode; 
 const makeStyles = ({ palette: PALETTE, brand: BRAND }: AppTheme) => StyleSheet.create({
   flex: { flex: 1 },
   flexMin: { flex: 1, minWidth: 0 },
+  overscroll: { position: 'absolute', top: 0, left: 0, right: 0, height: '45%' },
   scrim: { position: 'absolute', top: 0, left: 0, right: 0 },
   row: { paddingHorizontal: SPACE.lg, marginBottom: SPACE.md },
 

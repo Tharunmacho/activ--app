@@ -3,7 +3,7 @@ import type { AppTheme } from '../../../ui/AppTheme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Alert, ScrollView, Pressable } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import { Notice, BottomActionBar, SPACE, BrandScrollPage, BrandTopBar, PREMIUM_OVERLAP, FadeInUp, PremiumSection, PremiumInput, PremiumStepper, GradientButton, PressableScale } from '../../../ui';
 import api from '../../../services/api';
 import { resolveMediaUrl } from '../../../config/api.config';

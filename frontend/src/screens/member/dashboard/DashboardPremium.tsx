@@ -1,8 +1,8 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
-import { AppearanceSelector } from '../../../ui/AppearanceToggle';
+import { AppearanceToggle } from '../../../ui/AppearanceToggle';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Platform, StyleProp, StyleSheet, Text, View, ViewStyle, useWindowDimensions } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   PALETTE, SPACE, TYPE, RADIUS, Skeleton,
@@ -57,12 +57,15 @@ export function DashboardHeader({
   children?: React.ReactNode;
 }) {
   const h = useLegacyAppearance(legacyAppearance_h);
+  const { width } = useWindowDimensions();
   return (
     <View>
       <View style={h.top}>
         <GlassIconButton icon="menu" onPress={onMenu} accessibilityLabel="Open menu" />
         <BrandLogo size="sm" style={h.logo} />
         <View style={{ flex: 1 }} />
+        {width >= 350 ? <AppearanceToggle glass /> : null}
+        <View style={{ width: SPACE.sm }} />
         {onMessages ? (
         <GlassIconBadgeButton
           icon="chat-bubble-outline"
@@ -79,7 +82,6 @@ export function DashboardHeader({
           style={{ marginLeft: SPACE.sm }}
         />
       </View>
-      <View style={{ alignItems: 'flex-end', marginTop: SPACE.sm }}><AppearanceSelector glass /></View>
       <View style={h.hero}>
         <FadeInUp delay={40} style={h.heroText}>
           <View style={h.greetRow}>

@@ -1,7 +1,7 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, View, StyleSheet } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { BRAND, PALETTE, SPACE, premiumTone, prefersReducedMotion } from '../../../ui';
 

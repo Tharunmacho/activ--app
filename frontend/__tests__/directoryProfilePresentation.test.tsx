@@ -75,7 +75,8 @@ test.each(['brand', 'premium'])('%s background belongs to the scrolling header, 
   expect(scrolls).toBe(true);
   const fixedBackgrounds = tree.root.findAllByType(View).filter(node => {
     const style = StyleSheet.flatten(node.props.style);
-    if (style?.position !== 'absolute' || !style.backgroundColor) return false;
+    // The pull-down backing sits behind an opaque page body, so it is not a fixed header.
+    if (style?.position !== 'absolute' || !style.backgroundColor || node.props.testID === 'overscroll-backing') return false;
     let parent = node.parent;
     while (parent) { if (parent.type === ScrollView) return false; parent = parent.parent; }
     return true;

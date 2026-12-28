@@ -3,7 +3,7 @@ import type { AppTheme } from '../../ui/AppTheme';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { View, Text, FlatList, StyleSheet, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp, useRoute, useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../../types';

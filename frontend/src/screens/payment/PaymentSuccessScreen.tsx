@@ -10,6 +10,7 @@ import {
 } from '../../ui';
 import { Overlap, ResultHeader, TotalBar, ReceiptDivider } from './paymentUi';
 import { getOrder, getMyProfile } from '../../services/paymentFlow';
+import { paidWithAppStore, storeCharge } from '../../services/appStorePay';
 import { getMyApplications, formatApplicationRef } from '../../services/memberApi';
 import { pickMostAdvancedApplication } from '../member/dashboard/memberRules';
 
@@ -40,7 +41,9 @@ const titleCase = (v: string) => (v || '').replace(/[_-]+/g, ' ').replace(/\b\w/
  *
  * WITHOUT an orderId (the Plan / Documents screens' "Payment receipt") it is
  * the website's `/member/payment-success?view=receipt`: the member's own
- * latest paid order when available. Older records without an order use
+ * latest paid order when available. An App Store payment prints what Apple
+ * charged, or points to the Apple receipt; never the association's fee.
+ * Older records without an order use
  * lastPaymentAmount ?? paymentAmount, lastPaymentDate and paymentId.
  */
 const PaymentSuccessScreen: React.FC<any> = ({ navigation, route }) => {
@@ -113,6 +116,8 @@ const PaymentSuccessScreen: React.FC<any> = ({ navigation, route }) => {
   const planName = platinum ? 'Lifetime Membership' : String(order?.planName || (fromProfile ? profile?.paidMembership?.planName : '') || derivedPlan);
   const period = lifetime ? 'Lifetime' : typeRaw === 'annual' ? 'Annual' : '';
   const method = String(order ? order.paymentMethod || '' : profile?.paymentMethod || '');
+  const viaAppStore = paidWithAppStore(method) || paidWithAppStore(order?.provider);
+  const amountText = viaAppStore ? storeCharge(order, orderId ? route?.params?.storePrice : '') : money(amount);
   const receiptOrderId = String(order?.orderId || orderId);
   const validUntil = (() => {
     if (lifetime) return 'Lifetime — no renewal';
@@ -144,7 +149,7 @@ const PaymentSuccessScreen: React.FC<any> = ({ navigation, route }) => {
           `Paid for: ${planName || '—'}${period && !lifetime ? ` · ${period}` : ''}`,
           validUntil ? `Valid until: ${validUntil}` : '',
           method ? `Payment method: ${titleCase(method)}` : '',
-          `Amount: ${money(amount)}`,
+          `Amount: ${amountText}`,
           receiptOrderId ? `Order: ${receiptOrderId}` : '',
           txnRef ? `Transaction: ${txnRef}` : '',
           paidAt ? `Paid on: ${dateTime(paidAt)}` : '',
@@ -199,9 +204,9 @@ const PaymentSuccessScreen: React.FC<any> = ({ navigation, route }) => {
               ? (renewed
                 ? `Your ${planName.toLowerCase()} is renewed${validUntil ? ` until ${validUntil}` : ''}. Every member benefit carries on.`
                 : `Your ${planName.toLowerCase()} is now active. Everything a member gets is open to you.`)
-              : 'Your membership fee, as recorded')
+              : viaAppStore ? 'Your membership payment, as recorded' : 'Your membership fee, as recorded')
             : 'This order has not been confirmed as paid yet.'}
-          amount={money(amount)}
+          amount={amountText}
           amountNote={paidFor}
         />
       )}
@@ -255,7 +260,7 @@ const PaymentSuccessScreen: React.FC<any> = ({ navigation, route }) => {
             {method ? <ReceiptLine label="Payment method" value={titleCase(method)} /> : null}
             {receiptOrderId ? <ReceiptLine label="Order" value={receiptOrderId} selectable /> : null}
 
-            <TotalBar label="Amount paid" value={money(amount)} />
+            <TotalBar label="Amount paid" value={amountText} />
 
             {txnRef ? (
               <View style={s.ref}>

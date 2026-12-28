@@ -4,7 +4,7 @@ import { canBookPaidEvent, PAID_ONLINE_EVENT_MESSAGE } from '../../../config/sto
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, Share, ScrollView, BackHandler } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   Notice, BottomActionBar, PALETTE, SPACE, SIZE, TYPE, BRAND, asArray, money, shortDate, errorText,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Animated, Image, StyleProp, StyleSheet, Text, View, ViewStyle, useWindowDimensions } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { PALETTE, SPACE } from '../tokens';
 import { BRAND } from './theme';

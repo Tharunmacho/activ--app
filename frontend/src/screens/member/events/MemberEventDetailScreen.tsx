@@ -3,7 +3,7 @@ import { useEventClock } from '../../../utils/useEventClock';
 import React, { useState, useCallback, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   BottomActionBar, Skeleton, PALETTE, SPACE, SIZE, TYPE, BRAND, asArray, money, errorText,

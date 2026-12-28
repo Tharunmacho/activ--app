@@ -4,7 +4,7 @@ import {
   View, Text, StyleSheet, Linking, Alert, BackHandler,
 } from 'react-native';
 import { usePaymentResumeCheck } from './usePaymentResumeCheck';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   BottomActionBar, Notice, PALETTE, SPACE, TYPE, BRAND, errorText,

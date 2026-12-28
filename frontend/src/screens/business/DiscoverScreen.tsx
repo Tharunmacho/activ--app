@@ -5,7 +5,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert, L
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import { RootStackParamList } from '../../types';
 import { SegmentedTabs, Badge, SPACE, SIZE, money, BrandFrame, BrandHeaderBlock, BrandTopBar, BrandHero, GlassIconButton, PREMIUM_OVERLAP, FadeInUp, LiftCard, LiftSearchBar, CompanyLogoTile, TrustStar, ArtEmptyState, MarketGlobe3D, SearchLens3D, VaultLock3D, PressableScale, FitImage } from '../../ui';
 import api from '../../services/api';

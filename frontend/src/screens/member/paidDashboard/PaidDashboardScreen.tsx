@@ -6,7 +6,7 @@ import { hasPaidNetwork, hasLifetimeRequest } from '../../../config/storeFeature
 import React, { useCallback, useMemo, useState } from 'react';
 import { AppState, View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   PALETTE, SPACE, RADIUS, SIZE, TYPE, GRADIENTS, asArray, shortDate,

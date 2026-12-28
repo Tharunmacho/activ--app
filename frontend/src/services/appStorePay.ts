@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, AppState, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
-import { errorText } from '../ui/data';
+import { errorText, money } from '../ui/data';
 import { paysWithAppStore } from '../config/storeFeatures';
 
 /**
@@ -29,6 +29,78 @@ const store = (): any => {
   const native = NativeModules.ActivStore;
   if (!native?.purchase) throw storeError('App Store payments are not available in this version. Please update ACTIV.');
   return native;
+};
+
+/* ------------------------------------------------------------------- prices
+ *
+ * The App Store sets its own price for a product, taxes included, so it is not
+ * the association's fee. On iPhone the fee is only ever used to name the product.
+ */
+export const PRICE_LOADING = 'Loading price…';
+export const PRICE_AT_CHECKOUT = 'Price shown at checkout';
+export const STORE_PRICE_NOTE = 'App Store price, including taxes.';
+export const APPLE_RECEIPT = 'See your Apple receipt';
+
+/** Must match `productIdFor` in backend/src/modules/payment/appleTransaction.js. */
+export const storeProductId = (planId: string, fee: number, kind: 'membership' | 'company' = 'membership'): string =>
+  `activ.${kind}.${String(planId || '').toLowerCase().replace(/[^a-z0-9]+/g, '_')}.${Number(fee)}`;
+
+/** Apple's price for a product, already formatted; '' when it cannot be read. */
+export async function storePrice(productId: string): Promise<string> {
+  try {
+    const native = NativeModules.ActivStore;
+    if (typeof native?.product !== 'function') return '';
+    return String((await native.product(productId))?.displayPrice || '');
+  } catch { return ''; }
+}
+
+type PricedPlan = { key: string; price: number };
+
+/**
+ * The price to print for a plan: the server's on Android, Apple's on iPhone.
+ * `known` is false while Apple's is missing, when the text is not a figure.
+ * Pass the loaded data as `version` so a refresh asks Apple again.
+ */
+export function useStorePrices(plans: PricedPlan[], version?: unknown) {
+  const onStore = paysWithAppStore();
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  // A string, so a new array with the same plans does not start another read.
+  const ids = onStore ? Array.from(new Set((plans || []).map(p => storeProductId(p?.key, p?.price)))).join('|') : '';
+  useEffect(() => {
+    if (!ids) return undefined;
+    let active = true;
+    ids.split('|').forEach(id => {
+      storePrice(id).then(price => {
+        if (active) setPrices(current => ({ ...current, [id]: price || current[id] || '' }));
+      });
+    });
+    return () => { active = false; };
+  }, [ids, version]);
+  const read = (plan?: PricedPlan | null) => (plan ? prices[storeProductId(plan.key, plan.price)] : '');
+  return {
+    onStore,
+    known: (plan?: PricedPlan | null): boolean => !onStore || !!read(plan),
+    priceText: (plan?: PricedPlan | null): string => {
+      if (!onStore) return money(plan?.price);
+      const price = read(plan);
+      return price || (price === undefined ? PRICE_LOADING : PRICE_AT_CHECKOUT);
+    },
+  };
+}
+
+/** Was this order (its `paymentMethod`, else `provider`) paid through the App Store? */
+export const paidWithAppStore = (method?: string | null): boolean =>
+  ['app_store', 'app_store_test', 'apple'].includes(String(method || '').toLowerCase());
+
+/** What Apple charged: the server's verified figure, else the price the checkout showed, else no figure. */
+export const storeCharge = (order?: any, shown?: string | null): string => {
+  const amount = order?.storeAmount;
+  if (typeof amount === 'number' && Number.isFinite(amount)) {
+    const currency = String(order?.storeCurrency || '').toUpperCase();
+    if (currency === 'INR') return money(amount);
+    if (currency) return `${currency} ${amount.toLocaleString('en-IN')}`;
+  }
+  return String(shown || '') || APPLE_RECEIPT;
 };
 
 export async function createAppStoreOrder(input: {

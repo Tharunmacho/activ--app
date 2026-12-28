@@ -1,7 +1,7 @@
 import React from 'react';
 import Renderer from 'react-test-renderer';
 import { StyleSheet, Text, View, useColorScheme } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../src/ui/GradientSurface';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppTheme, AppThemeProvider, DARK_PALETTE, THEME_STORAGE_KEY, useAppTheme } from '../src/ui/AppTheme';
 import { AppearancePicker } from '../src/ui/AppearancePicker';

@@ -75,13 +75,15 @@ function useAndroidKeyboardOverlap() {
   return { ref, onLayout: measure, overlap };
 }
 
-export function BrandFrame({ tone = 'member', children, footer, style, safeBottom = false }: {
+export function BrandFrame({ tone = 'member', children, footer, style, safeBottom = false, overscroll = false }: {
   tone?: Tone;
   children: React.ReactNode;
   /** Pinned below the body (tab bar / BottomActionBar). */
   footer?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   safeBottom?: boolean;
+  /** iPhone: header colour behind a pulled-down page. Only for a body that paints its own canvas. */
+  overscroll?: boolean;
 }) {
   const { toneOf, premiumTone } = useAppTheme();
   const s = useThemeStyles(makeStyles);
@@ -101,6 +103,7 @@ export function BrandFrame({ tone = 'member', children, footer, style, safeBotto
   return (
     <View ref={kb.ref} onLayout={kb.onLayout} style={[s.flex, { backgroundColor: canvas, paddingBottom: safeBottom ? Number(insets?.bottom || 0) : 0 }, style]}>
       <StatusBar barStyle="light-content" />
+      {overscroll && Platform.OS === 'ios' ? <View testID="overscroll-backing" pointerEvents="none" style={[s.overscroll, { backgroundColor: p.top }]} /> : null}
       {Platform.OS === 'ios' ? (
         <KeyboardAvoidingView style={s.flex} behavior="padding">{body}</KeyboardAvoidingView>
       ) : (
@@ -157,12 +160,13 @@ export function BrandScrollPage({
   const canvas = toneOf(tone).canvas;
   const bottom = Number(insets?.bottom || 0);
   return (
-    <BrandFrame tone={tone} footer={footer}>
+    <BrandFrame tone={tone} footer={footer} overscroll>
       <ScrollView
         ref={scrollRef as any}
         style={s.flex}
         contentContainerStyle={[{ flexGrow: 1, backgroundColor: canvas, paddingBottom: footer ? SPACE.xl : Math.max(bottom, SPACE.lg) + SPACE.xxl }, contentStyle]}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         showsVerticalScrollIndicator={false}
         refreshControl={onRefresh ? (
           <RefreshControl
@@ -235,6 +239,7 @@ export function BrandHero({ eyebrow, title, subtitle, art, artSize = 96, childre
 
 const makeStyles = ({ palette: PALETTE }: AppTheme) => StyleSheet.create({
   flex: { flex: 1 },
+  overscroll: { position: 'absolute', top: 0, left: 0, right: 0, height: '45%' },
   scrim: { position: 'absolute', top: 0, left: 0, right: 0 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 44 },
   topSpacer: { width: 44, height: 44 },

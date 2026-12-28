@@ -2,7 +2,7 @@ import { useAppTheme, useThemeStyles } from '../../ui/AppTheme';
 import type { AppTheme } from '../../ui/AppTheme';
 import React from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { SPACE, SIZE, Skeleton, PressableScale, CompanyLogoTile, BrandScrollPage, BrandTopBar, BrandHero, PREMIUM_OVERLAP, LiftCard, ArtEmptyState, Unplugged3D, FitImage } from '../../ui';
 import { BusinessTabKey } from './BusinessTabBar';

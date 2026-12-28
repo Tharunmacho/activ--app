@@ -98,7 +98,7 @@ export function GradientButton({
       <View style={[s.btnShadow, { shadowColor: p.accent, backgroundColor: p.button[p.button.length - 1] }]}>
         <View style={[s.btn, { minHeight: height }]}>
           <GradientSurface colors={p.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} pointerEvents="none" style={StyleSheet.absoluteFill} />
-          <View pointerEvents="none" style={s.btnSheen} />
+          {Platform.OS === 'ios' ? null : <View pointerEvents="none" style={s.btnSheen} />}
           {content}
         </View>
       </View>
@@ -800,9 +800,9 @@ const makeStyles = ({ palette: PALETTE, type: TYPE, brand: BRAND }: AppTheme) =>
   btn: { borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE.xl, paddingVertical: SPACE.md, overflow: 'hidden' },
   btnShadow: {
     borderRadius: 999,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.32,
-    shadowRadius: 14,
+    shadowOffset: { width: 0, height: Platform.OS === 'ios' ? 4 : 8 },
+    shadowOpacity: Platform.OS === 'ios' ? 0.18 : 0.32,
+    shadowRadius: Platform.OS === 'ios' ? 8 : 14,
     elevation: 6,
   },
   btnSheen: { position: 'absolute', left: 0, right: 0, top: 0, height: '50%', backgroundColor: 'rgba(255,255,255,0.10)' },

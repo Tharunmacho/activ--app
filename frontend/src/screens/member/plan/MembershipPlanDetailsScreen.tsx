@@ -5,7 +5,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import {
   Badge, Skeleton, PALETTE, SPACE, TYPE, money,
   PremiumPage, PremiumPageHeader, PREMIUM_OVERLAP, HeaderStat, HeaderStatRow, FadeInUp, GradientButton,
@@ -14,7 +14,8 @@ import {
 } from '../../../ui';
 import { resolveMediaUrl } from '../../../config/api.config';
 import { getMyProfile, getMyApplications } from '../../../services/memberApi';
-import { getHeldMembershipPlan, readRenewal, Plan, RenewalInfo } from '../../../services/paymentFlow';
+import { getHeldMembershipPlan, getOrder, readRenewal, Plan, RenewalInfo } from '../../../services/paymentFlow';
+import { paidWithAppStore, STORE_PRICE_NOTE, storeCharge, useStorePrices } from '../../../services/appStorePay';
 import { isLifetimeTier } from '../../../utils/heldMembershipPlan';
 import { pickMostAdvancedApplication, resolveApplicantKind, planLabelFor } from '../dashboard/memberRules';
 
@@ -29,7 +30,7 @@ import { pickMostAdvancedApplication, resolveApplicantKind, planLabelFor } from 
  *
  * NO FALLBACK PRICE. When the rate cannot be read the card says so with a
  * retry — a number invented here would be wrong the moment the Super Admin
- * edits one. What the member PAID comes from their own record, a dash if none.
+ * edits one. On iPhone the rate is the App Store's own price. What the member PAID comes from their own record, a dash if none.
  */
 
 const longDate = (iso?: string | null) => {
@@ -67,6 +68,8 @@ const MembershipPlanDetailsScreen = ({ navigation }: any) => {
   const [application, setApplication] = useState<any>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [priceFailed, setPriceFailed] = useState(false);
+  /** The latest order, read only when it was paid through the App Store. */
+  const [storeOrder, setStoreOrder] = useState<any>(null);
 
   const load = useCallback(async (mode: 'load' | 'refresh' = 'load') => {
     if (mode === 'refresh') setRefreshing(true);
@@ -81,6 +84,9 @@ const MembershipPlanDetailsScreen = ({ navigation }: any) => {
       setPlan(null);
       setPriceFailed(true);
     }
+    const paid = p.status === 'fulfilled' ? p.value : null;
+    const paidOrderId = paidWithAppStore(paid?.paymentMethod) ? String(paid?.paidMembership?.orderId || '') : '';
+    setStoreOrder(paidOrderId ? await getOrder(paidOrderId).catch(() => null) : null);
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -103,7 +109,13 @@ const MembershipPlanDetailsScreen = ({ navigation }: any) => {
     }
     return '';
   }, [lifetime, profile?.membershipExpiresAt, membershipType, memberSince]);
-  const paidAmount = profile?.lastPaymentAmount ?? profile?.paymentAmount;
+  const paidText = paidWithAppStore(profile?.paymentMethod)
+    ? storeCharge(storeOrder)
+    : money(profile?.lastPaymentAmount ?? profile?.paymentAmount);
+  // Lifetime is not an App Store product, so on iPhone it has no price to show.
+  const lifetimePlan = platinum || plan?.audience === 'platinum';
+  const { onStore, known: priceKnown, priceText } = useStorePrices(plan && !lifetimePlan ? [plan] : [], plan);
+  const hidePrice = onStore && lifetimePlan;
   const paidAt = profile?.lastPaymentDate || memberSince;
   const txnRef = String(profile?.paymentId || '');
   const region = [profile?.block, profile?.district, profile?.state]
@@ -215,7 +227,7 @@ const MembershipPlanDetailsScreen = ({ navigation }: any) => {
       </FadeInUp>
 
       {/* ---------------- what this plan costs */}
-      <GroupTitle title="What this plan costs" subtitle="The association's current rate for your plan" />
+      <GroupTitle title={hidePrice ? 'What your plan includes' : 'What this plan costs'} subtitle={hidePrice ? undefined : onStore ? STORE_PRICE_NOTE : "The association's current rate for your plan"} />
       <FadeInUp delay={300}>
         {priceFailed || !plan ? (
           <SurfaceCard style={styles.gutter} accent={PALETTE.amber}>
@@ -231,10 +243,10 @@ const MembershipPlanDetailsScreen = ({ navigation }: any) => {
         ) : (
           <SurfaceCard style={styles.gutter} padded={false}>
             <LinearGradient colors={platinum ? ['#F7E6B5', '#FFFCF3'] : ['#EAF1FE', '#FFFFFF']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.priceHead}>
-              <Text style={TYPE.eyebrow}>Current rate</Text>
+              <Text style={TYPE.eyebrow}>{hidePrice ? 'Your plan' : 'Current rate'}</Text>
               <View style={styles.priceRow}>
-                <Text style={styles.price}>{money(plan.price)}</Text>
-                <Text style={styles.per}>{lifetime || plan.membershipType === 'lifetime' ? 'one-time · lifetime' : 'per year'}</Text>
+                <Text style={styles.price}>{hidePrice ? planName : priceText(plan)}</Text>
+                {!hidePrice && priceKnown(plan) ? <Text style={styles.per}>{lifetime || plan.membershipType === 'lifetime' ? 'one-time · lifetime' : 'per year'}</Text> : null}
               </View>
               {plan.description ? <Text style={[TYPE.body, { marginTop: SPACE.xs }]}>{plan.description}</Text> : null}
             </LinearGradient>
@@ -260,7 +272,7 @@ const MembershipPlanDetailsScreen = ({ navigation }: any) => {
             <GradientGlyph icon="payments" tone="green" size={44} />
             <View style={styles.flexText}>
               <Text style={TYPE.eyebrow}>Amount paid</Text>
-              <Text style={styles.paid}>{money(paidAmount)}</Text>
+              <Text style={styles.paid}>{paidText}</Text>
             </View>
           </View>
           <View style={styles.paidLines}>

@@ -14,7 +14,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { SIZE, SPACE, Tone } from '../tokens';
 import { GradientButton } from './controls';

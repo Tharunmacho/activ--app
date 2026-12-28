@@ -4,7 +4,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Linking, Alert, FlatList, Pressable } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { RootStackParamList } from '../../types';
 import { Badge, InfoRow, SPACE, money, BrandFrame, BrandHeaderBlock, BrandTopBar, PREMIUM_OVERLAP, FadeInUp, LiftCard, GradientButton, TrustStar, ContactAction, ArtEmptyState, ProductCrate3D, CountUpText, FitImage } from '../../ui';
