@@ -1,10 +1,11 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
 import { membershipValidityLabel } from '../../utils/membershipDates';
-import { hasPaidNetwork, paysWithAppStore } from '../../config/storeFeatures';
+import { hasPaidNetwork } from '../../config/storeFeatures';
+import { STORE_PRICE_NOTE, useStorePrices } from '../../services/appStorePay';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Text, StyleSheet, Alert } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   BottomActionBar, Notice, PALETTE, SPACE, TYPE, BRAND, money, shortDate,
@@ -31,8 +32,8 @@ import { Overlap, TotalBar, TrustLine } from './paymentUi';
  *   GET /members/my-profile      `renewal` — whether a Renew is allowed, the
  *                                same rule the payment order enforces.
  *
- * No price lives in the app: every figure on this screen is the server's, and
- * the checkout sends only the plan key. A failed load says "could not load the
+ * No price lives in the app: every figure on this screen is the server's (on
+ * iPhone, the App Store's), and the checkout sends only the plan key. A failed load says "could not load the
  * prices" (retry); an empty list from a healthy server says "no plans".
  *
  * Also rendered for the legacy `CompleteMembership` route (ApplicationStatus
@@ -101,8 +102,8 @@ function BenefitTile({ icon, title, text, tone, muted }: { icon: string; title: 
 }
 
 /** A premium, selectable plan: gradient frame + glow when chosen, radio mark, big price, ticked features. */
-function PlanCard({ plan, selected, ribbon, onSelect, delay }: {
-  plan: Plan; selected: boolean; ribbon: string; onSelect: () => void; delay: number;
+function PlanCard({ plan, price, priceKnown, storeNote, selected, ribbon, onSelect, delay }: {
+  plan: Plan; price: string; priceKnown: boolean; storeNote: boolean; selected: boolean; ribbon: string; onSelect: () => void; delay: number;
 }) {
   const s = useLegacyAppearance(legacyAppearance_s);
   const PALETTE = useLegacyAppearance(legacyAppearance_PALETTE);
@@ -133,9 +134,10 @@ function PlanCard({ plan, selected, ribbon, onSelect, delay }: {
       ) : null}
 
       <View style={s.priceRow}>
-        <Text style={s.price} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>{money(plan?.price)}</Text>
-        <Text style={s.per} maxFontSizeMultiplier={1.2}>{lifetime ? 'one-time · lifetime' : '/ year'}</Text>
+        <Text style={[s.price, !priceKnown && s.priceWaiting]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>{price}</Text>
+        {priceKnown ? <Text style={s.per} maxFontSizeMultiplier={1.2}>{lifetime ? 'one-time · lifetime' : '/ year'}</Text> : null}
       </View>
+      {storeNote && priceKnown ? <Text style={s.storeNote} maxFontSizeMultiplier={1.3}>{STORE_PRICE_NOTE}</Text> : null}
       {plan?.description ? <Text style={s.desc} maxFontSizeMultiplier={1.3}>{plan.description}</Text> : null}
 
       {features.length ? (
@@ -168,7 +170,7 @@ function PlanCard({ plan, selected, ribbon, onSelect, delay }: {
         style={[s.planShadow, selected && s.planShadowOn]}
         accessibilityRole="radio"
         accessibilityState={{ checked: selected }}
-        accessibilityLabel={`${plan?.name || 'Membership'}, ${money(plan?.price)}${ribbon ? `, ${ribbon}` : ''}`}
+        accessibilityLabel={`${plan?.name || 'Membership'}, ${price}${ribbon ? `, ${ribbon}` : ''}`}
       >
         {selected ? (
           <LinearGradient colors={[BRAND.navy, BRAND.blue, '#38BDF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.planFrame}>{inner}</LinearGradient>
@@ -237,6 +239,8 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const plans = useMemo(() => data?.plans || [], [data]);
+  // On iPhone the App Store sets the price, so the server's fee is never shown there.
+  const { onStore, known: priceKnown, priceText } = useStorePrices(plans, data);
   const selected = useMemo(() => plans.find((p) => p.key === selectedKey) || null, [plans, selectedKey]);
 
   const isPaid = PAID.includes(status) && renewal?.state !== 'expired';
@@ -282,12 +286,12 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
       right={<GlassBadge label="Secure" icon="lock" />}
       eyebrow={viewingCurrentPlan ? 'Your ACTIV membership' : upgrading ? 'Membership upgrade' : renewing ? 'Renewal' : notApproved ? 'ACTIV membership' : 'Application approved'}
       title={viewingCurrentPlan ? 'Your plan & benefits' : upgrading ? 'Upgrade membership' : renewing ? 'Keep your benefits going' : plans.length === 1 && !loading ? 'One step away' : 'Choose your membership'}
-      subtitle={viewingCurrentPlan ? 'Explore what is included in your membership and how it grows with you.' : loading ? 'Prices are set by ACTIV.' : upgrading
+      subtitle={viewingCurrentPlan ? 'Explore what is included in your membership and how it grows with you.' : loading ? onStore ? 'Loading your membership plan.' : 'Prices are set by ACTIV.' : upgrading
         ? 'Choose your new plan using the same email, password and mobile. Your profile updates after verified payment.'
         : renewing
         ? 'Your new year starts when the current one ends — renewing early loses nothing.'
         : plans.length > 1
-          ? 'Pick the plan that fits you. The price is confirmed by ACTIV at payment.'
+          ? onStore ? 'Pick the plan that fits you. The App Store confirms the price before you pay.' : 'Pick the plan that fits you. The price is confirmed by ACTIV at payment.'
           : 'This is the plan for your membership, based on what you declared in your application.'}
       art={<PremiumPlan3D size={88} />}
       artLabel="Membership card"
@@ -328,8 +332,7 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
 
   const showBar = !blocked && !notApproved && plans.length > 0;
   const payLabel = selected
-    // On iPhone the App Store names the price, on the next screen.
-    ? paysWithAppStore() ? 'Continue' : `${renewing ? 'Renew' : 'Pay'} ${money(selected.price)}`
+    ? priceKnown(selected) ? `${renewing ? 'Renew' : 'Pay'} ${priceText(selected)}` : 'Continue'
     : 'Choose a plan';
 
   if (viewingCurrentPlan) {
@@ -385,7 +388,7 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
             <Text style={s.barLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>{selected ? selected.name : 'No plan selected'}</Text>
             <View style={s.barSecure}>
               <Icon name="lock" size={12} color={PALETTE.green} />
-              <Text style={s.barNote} numberOfLines={1} maxFontSizeMultiplier={1.2}>Confirmed by ACTIV at payment</Text>
+              <Text style={s.barNote} numberOfLines={1} maxFontSizeMultiplier={1.2}>{onStore ? 'Confirmed by the App Store' : 'Confirmed by ACTIV at payment'}</Text>
             </View>
           </View>
           <GradientButton
@@ -449,6 +452,9 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
               <PlanCard
                 key={p.key}
                 plan={p}
+                price={priceText(p)}
+                priceKnown={priceKnown(p)}
+                storeNote={onStore}
                 delay={220 + i * 80}
                 selected={p.key === selectedKey}
                 ribbon={!!data?.matched && data.matched.key === p.key && plans.length > 1
@@ -468,9 +474,12 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
             <Text style={s.sumTitle} numberOfLines={2} maxFontSizeMultiplier={1.3}>{selected.name}</Text>
             <ReceiptLine label="Member type" value={kindLabel} />
             <ReceiptLine label="Billing" value={selectedLifetime ? 'One-time · lifetime' : 'Yearly'} />
-            <ReceiptLine label="Subtotal" value={money(selected.price)} />
-            <ReceiptLine label="Tax" value="₹0 · included" muted />
-            <TotalBar label="Total" value={money(selected.price)} />
+            {onStore ? null : <>
+              <ReceiptLine label="Subtotal" value={money(selected.price)} />
+              <ReceiptLine label="Tax" value="₹0 · included" muted />
+            </>}
+            <TotalBar label="Total" value={priceText(selected)} />
+            {onStore ? <Text style={s.storeNote} maxFontSizeMultiplier={1.3}>{STORE_PRICE_NOTE}</Text> : null}
           </SurfaceCard>
         </FadeInUp>
       ) : null}
@@ -493,7 +502,7 @@ const MembershipPlansScreen: React.FC<any> = ({ navigation, route }) => {
       ) : null}
 
       <SurfaceCard style={[s.gutter, { marginTop: SPACE.sm }]}>
-        <TrustLine icon="lock" tone="green" text={paysWithAppStore() ? 'Payments are processed securely by the App Store. ACTIV never sees your payment details.' : 'Payments are processed securely by Instamojo. ACTIV never sees your card or UPI details.'} />
+        <TrustLine icon="lock" tone="green" text={onStore ? 'Payments are processed securely by the App Store. ACTIV never sees your payment details.' : 'Payments are processed securely by Instamojo. ACTIV never sees your card or UPI details.'} />
         <TrustLine icon="receipt-long" text="You get a receipt and your ACTIV Member ID the moment the payment is confirmed." style={{ marginTop: SPACE.md }} />
       </SurfaceCard>
     </PremiumPage>
@@ -527,6 +536,8 @@ const s = StyleSheet.create({
   ribbonText: { fontSize: 12, lineHeight: 15, fontWeight: '800', color: PALETTE.amberDark },
   priceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: SPACE.lg },
   price: { fontSize: 38, lineHeight: 42, fontWeight: '900', letterSpacing: -1, color: BRAND.navy, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  priceWaiting: { fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: 0 },
+  storeNote: { ...TYPE.caption, color: PALETTE.textMuted, marginTop: SPACE.sm },
   per: { ...TYPE.caption, fontSize: 13, paddingBottom: 5 },
   desc: { ...TYPE.body, color: PALETTE.textMuted, marginTop: SPACE.sm },
   planRule: { height: 1, backgroundColor: PALETTE.divider, marginVertical: SPACE.lg },

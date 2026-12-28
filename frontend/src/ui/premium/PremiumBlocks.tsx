@@ -1,7 +1,7 @@
 import { AppTheme, useAppTheme, useThemeStyles } from '../AppTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { SIZE, SPACE, Tone } from '../tokens';
 import { PREMIUM_RADIUS } from './theme';

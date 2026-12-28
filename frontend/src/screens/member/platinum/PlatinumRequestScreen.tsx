@@ -2,7 +2,7 @@ import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   Notice, BottomActionBar, Skeleton, PALETTE, SPACE, TYPE, SIZE, money, errorText,

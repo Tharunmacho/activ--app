@@ -5,7 +5,8 @@ import { AppTheme, useAppTheme, useThemeStyles } from '../../ui/AppTheme';
 // Everything here maps to a real capability of a business account:
 // the company record itself, its public listing, its catalog, and the session.
 // No placeholder rows - a row exists only if tapping it does something.
-import { hasPaidNetwork } from '../../config/storeFeatures';
+import { hasPaidNetwork, paysWithAppStore } from '../../config/storeFeatures';
+import { STORE_PRICE_NOTE, storePrice, storeProductId } from '../../services/appStorePay';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -152,7 +153,14 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         if (!isCurrent()) return;
         const quote = res.data?.data || res.data;
         if (quote.paymentRequired) {
-          Alert.alert('Publish another company', `₹${Number(quote.amount).toLocaleString('en-IN')} · ${quote.term}\n\n${quote.message}`, [
+          let price = `₹${Number(quote.amount).toLocaleString('en-IN')} · ${quote.term}`;
+          if (paysWithAppStore('company_listing')) {
+            // The App Store sets its own price; the association's fee is not what will be charged.
+            const applePrice = await storePrice(storeProductId(quote.planId, quote.amount, 'company'));
+            if (!isCurrent()) return;
+            price = applePrice ? `${applePrice} · ${quote.term}\n${STORE_PRICE_NOTE}` : `${quote.term}\nThe price is shown on the next screen before you pay.`;
+          }
+          Alert.alert('Publish another company', `${price}\n\n${quote.message}`, [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Continue to payment', onPress: () => { if (isCurrent()) navigation.navigate('PaymentCheckout', { orderType: 'company_listing', companyId }); } },
           ]);

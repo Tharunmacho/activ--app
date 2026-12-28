@@ -5,7 +5,7 @@ import { useEventClock } from '../../../utils/useEventClock';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { FlatList, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   Badge, PALETTE, SPACE, SIZE, TYPE, asArray, BRAND,

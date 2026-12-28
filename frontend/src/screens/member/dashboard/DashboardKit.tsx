@@ -1,7 +1,7 @@
 import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, StyleProp, ViewStyle } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { Skeleton, PALETTE, SPACE, RADIUS, SHADOW, SIZE, TYPE, GRADIENTS, PressableScale } from '../../../ui';
 

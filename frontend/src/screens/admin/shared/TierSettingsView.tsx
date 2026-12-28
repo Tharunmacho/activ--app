@@ -2,7 +2,7 @@ import { useLegacyAppearance } from '../../../ui/legacyAppearance';
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import {
   BottomActionBar, PALETTE, SPACE, TYPE, SIZE,
   ConsoleScroll, ConsoleHeader, ConsoleCard, ConsoleButton, ConsolePill, ConsoleChip, ConsoleNote,

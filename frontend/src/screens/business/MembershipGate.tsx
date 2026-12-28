@@ -3,7 +3,7 @@ import type { AppTheme } from '../../ui/AppTheme';
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { Badge, SPACE, SIZE, GradientButton, LiftCard, VaultLock3D, FadeInUp } from '../../ui';
 import { getMyProfile } from '../../services/memberApi';

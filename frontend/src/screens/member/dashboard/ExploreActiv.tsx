@@ -3,7 +3,7 @@ import { isUpcomingEvent } from '../../../utils/eventLifecycle';
 import { useEventClock } from '../../../utils/useEventClock';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {
   PALETTE, SPACE, TYPE, Skeleton, shortDate,

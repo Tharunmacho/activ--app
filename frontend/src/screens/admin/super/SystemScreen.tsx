@@ -17,7 +17,7 @@ import api, { STORAGE_KEYS } from '../../../services/api';
 import { resolveMediaUrl } from '../../../config/api.config';
 import { useSuperAdminData } from './context/SuperAdminContext';
 import { useSuperAdminBack } from './useSuperAdminBack';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import {
   BottomActionBar, PALETTE, SPACE, TYPE, SIZE,
   ConsoleFrame, ConsoleHeader, ConsoleCard, ConsoleChip, ConsoleTabs, ConsoleSearch, ConsoleButton, ConsolePill,

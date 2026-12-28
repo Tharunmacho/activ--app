@@ -3,7 +3,7 @@ import type { AppTheme } from '../../../ui/AppTheme';
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../../ui/GradientSurface';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { RADIUS, SPACE, SIZE, PressableScale } from '../../../ui';
 import {

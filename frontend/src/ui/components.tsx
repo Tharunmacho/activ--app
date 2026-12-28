@@ -22,7 +22,7 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView, Edge, useSafeAreaInsets } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from './GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { RADIUS, SPACE, SHADOW, SIZE, Tone, GRADIENTS } from './tokens';
 

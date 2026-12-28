@@ -1,9 +1,9 @@
 import { useLegacyAppearance } from '../../ui/legacyAppearance';
-import { AppearanceSelector } from '../../ui/AppearanceToggle';
+import { AppearanceToggle } from '../../ui/AppearanceToggle';
 import EventFilters from '../../components/EventFilters';
 import { EMPTY_EVENT_FILTERS, matchesEventFilters } from '../../utils/eventFilters';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, FlatList, Keyboard, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { AppState, FlatList, Keyboard, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import GradientSurface from '../../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -164,7 +164,18 @@ export default function PublicExploreScreen({ navigation, route }: any) {
     })}</GradientSurface>
   </View>;
 
-  return <BrandFrame footer={tabs}>
+  const iosTabs = <View accessibilityRole="tablist" style={[s.iosTabs, { paddingBottom: Math.max(insets.bottom - 4, 6) }]}>
+    {TABS.map(item => {
+      const selected = section === item.key;
+      return <PressableScale key={item.key} onPress={() => switchTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label}
+        accessibilityState={{ selected }} style={s.tab} contentStyle={s.iosTab}>
+        <Icon name={item.icon} size={26} color={selected ? PALETTE.blue : PALETTE.textMuted} />
+        <Text style={[s.iosTabText, { color: selected ? PALETTE.blue : PALETTE.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{item.label}</Text>
+      </PressableScale>;
+    })}
+  </View>;
+
+  return <BrandFrame overscroll footer={Platform.OS === 'ios' ? iosTabs : tabs}>
     <FlatList ref={list} data={section !== 'home' && section !== 'zones' && ready ? records : []}
       keyExtractor={(item, index) => publicRecordKey(item) || String(index)}
       renderItem={({ item }) => <View style={s.gutter}><PublicContentCard item={item} kind={section as 'events' | 'news' | 'gallery'} openPage={openPage} /></View>}
@@ -176,15 +187,15 @@ export default function PublicExploreScreen({ navigation, route }: any) {
           <View style={s.heroContent}>
             <View style={s.topbar}><BrandLogo size="sm" />
               <View style={s.headerActions}>
+              {width >= 350 ? <AppearanceToggle glass /> : null}
               <PressableScale accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => { setNoticeId(undefined); setNotificationsOpen(true); }} contentStyle={[s.signIn, s.notificationButton]}>
                 <Icon name="notifications-none" size={23} color={PALETTE.white} />
               </PressableScale>
               <PressableScale accessibilityRole="button" accessibilityLabel="Sign in" onPress={signIn} contentStyle={s.signIn}>
-                <Icon name="login" size={17} color={PALETTE.white} /><Text style={s.signInText}>Sign in</Text>
+                {width >= 390 ? <Icon name="login" size={17} color={PALETTE.white} /> : null}<Text style={s.signInText}>Sign in</Text>
               </PressableScale>
               </View>
             </View>
-            <View style={{ alignItems: 'flex-end', marginTop: SPACE.sm }}><AppearanceSelector glass /></View>
             <View style={s.heroRow}>
               <View style={s.heroText}><Text style={s.eyebrow}>{section === 'home' ? 'WELCOME TO ACTIV' : 'EXPLORE / ' + tab.label.toUpperCase()}</Text>
                 <Text style={[s.heroTitle, compact && s.heroTitleCompact]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>{tab.title}</Text>
@@ -256,6 +267,9 @@ const s = StyleSheet.create({
   footer: { paddingTop: SPACE.sm, paddingBottom: SPACE.md }, legal: { flexDirection: 'row', gap: 7, backgroundColor: BRAND.navy, padding: 9, borderRadius: 20 },
   legalItem: { flex: 1, minWidth: 0 }, legalLink: { minHeight: 70, paddingHorizontal: 3, paddingVertical: 10, gap: 7, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#FFFFFF0D' },
   legalText: { color: '#E5EEFF', fontSize: 10.5, lineHeight: 15, textAlign: 'center', fontWeight: '600' }, footerText: { color: PALETTE.textMuted, fontSize: 10, textAlign: 'center', marginTop: 10 },
+  iosTabs: { flexDirection: 'row', backgroundColor: PALETTE.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: PALETTE.borderStrong, paddingTop: 6 },
+  iosTab: { minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  iosTabText: { fontSize: 10.5, lineHeight: 13, fontWeight: '600' },
   tabs: { backgroundColor: PALETTE.canvas, paddingTop: 8 },
   tabRow: { flexDirection: 'row', width: '100%', maxWidth: 720, alignSelf: 'center', gap: 2, padding: 5,
     borderRadius: 24, borderWidth: 1, borderColor: '#3158A8',

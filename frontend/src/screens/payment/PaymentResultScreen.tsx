@@ -7,7 +7,9 @@ import {
 } from '../../ui';
 import { Overlap, ResultHeader, TotalBar, TrustLine } from './paymentUi';
 
-import { checkPaymentOrder, getMyProfile } from '../../services/paymentFlow';
+import { checkPaymentOrder, getMyProfile, getOrder } from '../../services/paymentFlow';
+import { paidWithAppStore, storeCharge } from '../../services/appStorePay';
+import { paysWithAppStore } from '../../config/storeFeatures';
 import { clearPendingPayment, getPendingPayment, PendingPayment } from '../../services/paymentRecovery';
 import { useAuthStore } from '../../stores/exampleStore';
 import { useActiveCompanyStore } from '../../stores/activeCompanyStore';
@@ -42,6 +44,8 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
   const orderId: string = String(p?.orderId || '');
   const paymentId: string = String(p?.paymentId || '');
   const paymentStatus: string = String(p?.paymentStatus || '');
+  /** The App Store price the checkout has just charged. */
+  const storePrice: string = String(p?.storePrice || '');
   const [orderType, setOrderType] = useState<string>(String(p?.orderType || 'membership'));
   const [bookingRef, setBookingRef] = useState<string>(String(p?.bookingRef || ''));
   const [eventId, setEventId] = useState<string>(String(p?.eventId || ''));
@@ -53,6 +57,8 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
 
   const [outcome, setOutcome] = useState<Outcome>('checking');
   const [amount, setAmount] = useState<number | null>(null);
+  /** For an App Store payment: what Apple charged, never the association's fee. */
+  const [charged, setCharged] = useState('');
   const [planName, setPlanName] = useState('');
   const [paidAt, setPaidAt] = useState<string | null>(null);
   const [reference, setReference] = useState('');
@@ -64,7 +70,7 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     setOutcome('checking');
-    setAmount(null); setPlanName(''); setPaidAt(null); setReference(''); setMemberNo('');
+    setAmount(null); setCharged(''); setPlanName(''); setPaidAt(null); setReference(''); setMemberNo('');
     setOrderType(String(p.orderType || 'membership'));
     setBookingRef(String(p.bookingRef || '')); setEventId(String(p.eventId || ''));
     setCompanyId(String(p.companyId || '')); setRetryContext(p); setPending(null);
@@ -91,6 +97,13 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
         if (found.status === 'paid' || found.status === 'failed') {
           await clearPendingPayment(orderId);
           if (!active) return;
+          if (found.status === 'paid' && paysWithAppStore(found.orderType || p.orderType)) {
+            // The public answer does not say who was paid; the member's own order does.
+            const own: any = storePrice ? null : await getOrder(orderId).catch(() => null);
+            if (!active) return;
+            if (storePrice || paidWithAppStore(own?.paymentMethod) || paidWithAppStore(own?.provider)) setCharged(storeCharge(own, storePrice));
+            else if (!own?.status) setAmount(null); // unknown, so no figure
+          }
           setOutcome(found.status);
           if (found.status === 'paid' && (found.orderType || p.orderType || 'membership') === 'membership') {
             await getMyProfile().then(profile => {
@@ -131,6 +144,7 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
     const destination = await bookingHome();
     navigation.reset({ index: 1, routes: [{ name: destination }, { name: 'EventBooking', params: { eventId: eventId || undefined, ref: bookingRef } }] });
   };
+  const paidText = charged || money(amount);
   const booking = orderType === 'event_booking';
   const companyPayment = orderType === 'company_listing';
   const orderShort = orderId ? `Order ${orderId.slice(-8).toUpperCase()}` : '';
@@ -184,7 +198,7 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
             eyebrow="Payment successful"
             title={companyPayment ? 'Company payment confirmed' : booking ? 'Your seats are confirmed' : retryContext.renew ? 'Membership renewed' : retryContext.upgrade ? 'Membership upgraded' : 'Welcome to ACTIV!'}
             subtitle={companyPayment ? 'Your additional company payment is recorded. Open company settings to view its publishing status.' : booking ? 'Your booking is paid. Open your ticket for entry details and confirmation.' : 'Your membership is active. Your receipt and certificates are ready.'}
-            amount={money(amount)}
+            amount={paidText}
           >
             {memberNo ? <GlassBadge label={`Member ID ${memberNo}`} icon="badge" /> : null}
           </ResultHeader>
@@ -195,7 +209,7 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
               <GradientButton label="View your ticket" icon="confirmation-number" onPress={toTicket} style={s.flex} />
             ) : (
               <>
-                <GradientButton variant="outline" label="Receipt" icon="receipt-long" onPress={() => navigation.navigate('PaymentSuccess', { orderId, planType: planName, renewed: !!retryContext.renew })} style={s.flex} />
+                <GradientButton variant="outline" label="Receipt" icon="receipt-long" onPress={() => navigation.navigate('PaymentSuccess', { orderId, planType: planName, renewed: !!retryContext.renew, ...(storePrice ? { storePrice } : {}) })} style={s.flex} />
                 <GradientButton label="Dashboard" icon="dashboard" onPress={toDashboard} style={s.flex} />
               </>
             )}
@@ -208,7 +222,7 @@ const PaymentResultScreen: React.FC<any> = ({ navigation, route }) => {
             <ReceiptLine label="Order" value={orderId} selectable />
             {reference ? <ReceiptLine label="Payment reference" value={reference} selectable /> : null}
             {paidAt ? <ReceiptLine label="Paid on" value={dateTime(paidAt)} /> : null}
-            <TotalBar label="Amount paid" value={money(amount)} />
+            <TotalBar label="Amount paid" value={paidText} />
           </SurfaceCard>
         </Overlap>
       </PremiumPage>

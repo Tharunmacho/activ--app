@@ -134,9 +134,11 @@ test('checkout on iPhone shows the Apple price, pays and opens the result', asyn
   const view = await render({ orderType: 'membership', planId: 'neo' });
   expect(view.texts()).toContain('₹10,000.00');
   expect(view.texts()).not.toMatch(/Instamojo|Test mode/);
+  expect(view.texts()).toContain('App Store price, including taxes.');
+  expect(view.texts()).not.toMatch(/price is set by|ACTIV’s current price/i);
   native.purchase.mockResolvedValue({ status: 'purchased', transaction: signed });
   await view.press(/^Pay/);
-  expect(view.navigation.replace).toHaveBeenCalledWith('PaymentResult', expect.objectContaining({ orderId: 'ord_1' }));
+  expect(view.navigation.replace).toHaveBeenCalledWith('PaymentResult', expect.objectContaining({ orderId: 'ord_1', storePrice: '₹10,000.00' }));
   await view.done();
 });
 

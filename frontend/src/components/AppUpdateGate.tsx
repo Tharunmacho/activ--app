@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../ui/GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import StartupScreen from './StartupScreen';
 import { SPACE, GradientButton } from '../ui';

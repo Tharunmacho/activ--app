@@ -5,7 +5,7 @@ import { View, Text, StyleSheet, FlatList, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../ui/GradientSurface';
 import { RootStackParamList } from '../../types';
 import { Badge, SegmentedTabs, ToggleRow, SPACE, timeAgo, money, BrandFrame, BrandHeaderBlock, BrandTopBar, BrandHero, GlassFigure, PREMIUM_OVERLAP, FadeInUp, LiftCard, LiftSearchBar, PremiumInput, GradientButton, GrowBar, RingGauge, CountUpText, ArtEmptyState, StockColumns3D, SearchLens3D, PressableScale, FitImage } from '../../ui';
 import { resolveMediaUrl } from '../../config/api.config';

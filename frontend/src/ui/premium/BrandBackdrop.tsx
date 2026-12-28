@@ -2,7 +2,8 @@ import { useLegacyAppearance } from '../legacyAppearance';
 import { useAppTheme } from '../AppTheme';
 import React, { memo, useMemo } from 'react';
 import { Animated, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../GradientSurface';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, {
   Circle,
   Defs,
@@ -162,6 +163,7 @@ export function BrandBackdrop({
   const s = useLegacyAppearance(legacyAppearance_s);
   const { premiumTone: themedPremiumTone } = useAppTheme();
   const p = themedPremiumTone(tone);
+  const top = Number(useSafeAreaInsets()?.top || 0);
   return (
     <View style={[s.wrap, { minHeight, paddingBottom: waveHeight }, style]}>
       <LinearGradient
@@ -172,6 +174,16 @@ export function BrandBackdrop({
         style={StyleSheet.absoluteFill}
       />
       {decor ? <BackdropDecor glow={p.glow} animated={animated} /> : null}
+      {/* The screens keep a solid strip behind the clock while scrolling. The header
+          starts in that colour and fades out of it, so the strip has no edge at rest. */}
+      {top > 0 ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[p.top, `${p.top}00`]}
+          locations={[top / (top + 72), 1]}
+          style={[s.topFade, { height: top + 72 }]}
+        />
+      ) : null}
       <View style={contentStyle}>{children}</View>
       <WaveBand height={waveHeight} color={waveColor} glow={p.glow} animated={animated} />
     </View>
@@ -183,6 +195,7 @@ export const WaveHeader = BrandBackdrop;
 
 const s = StyleSheet.create({
   wrap: { overflow: 'hidden', position: 'relative' },
+  topFade: { position: 'absolute', top: 0, left: 0, right: 0 },
   layer: { position: 'absolute', left: 0, top: 0 },
   decorSvg: { position: 'absolute', left: 0, top: 0 },
   band: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },

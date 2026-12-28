@@ -19,7 +19,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../GradientSurface';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Svg, { Circle } from 'react-native-svg';
 import { GRADIENTS, PALETTE, RADIUS, SIZE, SPACE, TYPE } from '../tokens';
@@ -462,7 +462,7 @@ export function ConsoleButton({ label, icon, onPress, kind = 'primary', loading,
       {gradient ? (
         <View style={[c.btnShadow, { shadowColor: kind === 'approve' ? PALETTE.greenDark : kind === 'dangerSolid' ? PALETTE.redDark : ADMIN.shadow }]}>
           <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.4 }} style={[c.btn, { height }]}>
-            <View pointerEvents="none" style={c.btnSheen} />
+            {Platform.OS === 'ios' ? null : <View pointerEvents="none" style={c.btnSheen} />}
             {content}
           </LinearGradient>
         </View>
