@@ -1,0 +1,243 @@
+# Signed-in screens. maestro test -e QA_PASSWORD=... qa/ios-member.yaml (server.cjs must be running with the same QA_PASSWORD)
+appId: in.activ.membership
+---
+
+# Member A: paid
+- runFlow: { file: ios-signin.yaml, env: { EMAIL: "member.a@example.test" } }
+- extendedWaitUntil: { visible: "Upcoming Events", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A01_Dashboard"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A02_Dashboard_scrolled"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A03_Dashboard_scrolled"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A04_Dashboard_scrolled"
+
+# Menu
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A05_Menu"
+- scrollUntilVisible: { element: "Sign out", direction: DOWN, timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A06_Menu_end"
+
+# My profile
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "My Profile", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "My Profile", optional: true }
+- extendedWaitUntil: { visible: "My profile", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A07_Profile"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A08_Profile_scrolled"
+
+# Events and tickets
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Events", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Events", optional: true }
+- extendedWaitUntil: { visible: "Upcoming, [0-9]+", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A09_Events"
+- scrollUntilVisible: { element: "View ticket: Export.*", direction: DOWN, timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A10_Events_card_button"
+- swipe: { from: { text: "View ticket: Export.*" }, direction: LEFT, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A11_Events_second_card"
+- swipe: { from: { text: "View ticket: .*" }, direction: LEFT, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A12_Events_third_card"
+- scrollUntilVisible: { element: "Registered, [0-9]+", direction: UP, timeout: 30000, optional: true }
+- tapOn: { text: "Registered, [0-9]+", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A13_Events_registered"
+- scrollUntilVisible: { element: "View ticket: Export.*", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "View ticket: Export.*", optional: true }
+- extendedWaitUntil: { visible: "Your ticket", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A14_Ticket_online"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A15_Ticket_online_scrolled"
+
+# Venue ticket with the QR pass
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Events", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Events", optional: true }
+- extendedWaitUntil: { visible: "Registered, [0-9]+", timeout: 30000, optional: true }
+- tapOn: { text: "Registered, [0-9]+", optional: true }
+- scrollUntilVisible: { element: "View ticket: Export.*", direction: DOWN, timeout: 30000, optional: true }
+- swipe: { from: { text: "View ticket: Export.*" }, direction: LEFT, optional: true }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: { text: "View ticket: தமிழ்நாடு.*", optional: true }
+- extendedWaitUntil: { visible: "Your ticket", timeout: 20000, optional: true }
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A16_Ticket_venue_QR"
+
+# Messages
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Messages", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Messages", optional: true }
+- extendedWaitUntil: { visible: "Meenakshi Sundaram Velusamy.*", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A17_Messages"
+- tapOn: { text: "Meenakshi Sundaram Velusamy.*", optional: true }
+- extendedWaitUntil: { visible: "Good morning Sir.*", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A18_Conversation"
+
+# ACTIV Network
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "ACTIV Network", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "ACTIV Network", optional: true }
+- extendedWaitUntil: { visible: ".*Open profile", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A19_Network"
+- scrollUntilVisible: { element: ".*Open profile", direction: DOWN, timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A20_Network_cards"
+
+# Plan and certificate
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Plan & Renewal", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Plan & Renewal", optional: true }
+- extendedWaitUntil: { visible: "Membership plan", timeout: 20000, optional: true }
+- extendedWaitUntil: { visible: "Days left.*", timeout: 15000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A21_Plan"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A22_Plan_scrolled"
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Membership Certificate", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Membership Certificate", optional: true }
+- extendedWaitUntil: { visible: "Download PDF", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A23_Certificate"
+
+# Business account
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Business Account", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Business Account", optional: true }
+- extendedWaitUntil: { visible: "Catalogue overview", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A24_Business"
+- tapOn: { text: "Products", rightOf: "Business", optional: true }
+- extendedWaitUntil: { visible: "Products & Services", timeout: 8000, optional: true }
+- runFlow:
+    when: { notVisible: "Products & Services" }
+    optional: true
+    commands:
+      - tapOn: { point: "30%,93%" }
+      - extendedWaitUntil: { visible: "Products & Services", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A25_Products"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A26_Products_scrolled"
+
+# Settings
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Settings", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Settings", optional: true }
+- extendedWaitUntil: { visible: "Your account, password and sign-in.", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A27_Settings"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A28_Settings_scrolled"
+
+# Sign out: the alert title and its button share a text, so pick the one beside Cancel
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- scrollUntilVisible: { element: "Sign out", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Sign out", optional: true }
+- extendedWaitUntil: { visible: "Are you sure you want to sign out\\?", timeout: 8000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A29_Sign_out_alert"
+- tapOn: { text: "Sign out", rightOf: "Cancel", optional: true }
+- runFlow:
+    when: { notVisible: "Create an account" }
+    optional: true
+    commands:
+      - tapOn: { text: "Sign out", below: "Are you sure you want to sign out\\?", optional: true }
+- extendedWaitUntil: { visible: "Create an account", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A30_Signed_out"
+
+# Member B: approved, not paid (signs in from a cleared app, so a missed sign-out does not matter)
+- runFlow: { file: ios-signin.yaml, env: { EMAIL: "member.b@example.test" }, optional: true }
+- extendedWaitUntil: { visible: "Quick actions", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B01_Dashboard"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B02_Dashboard_scrolled"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B03_Dashboard_scrolled"
+
+# Plans and checkout. Without a StoreKit product the button reads "Continue" and checkout shows its error state
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- tapOn: { text: "Activate membership", optional: true }
+- extendedWaitUntil: { visible: "One step away", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B04_Plans"
+- scrollUntilVisible: { element: "Order summary", direction: DOWN, timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B05_Plans_order_summary"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B06_Plans_end"
+- tapOn: { text: "(Continue|Pay .+)", optional: true }
+- extendedWaitUntil: { visible: "(Order summary|Unable to continue payment)", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B07_Checkout"
+
+# Dark. The app starts light and ignores the phone setting until the member chooses, so use its own switch
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Use dark appearance", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D01_Dashboard_dark"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D02_Dashboard_dark_scrolled"
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Events", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Events", optional: true }
+- extendedWaitUntil: { visible: "Upcoming, [0-9]+", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D03_Events_dark"
+- scrollUntilVisible: { element: "View details: .*", direction: DOWN, timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D04_Events_dark_card"

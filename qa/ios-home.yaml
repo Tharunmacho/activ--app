@@ -1,0 +1,14 @@
+appId: in.activ.membership
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Open menu", timeout: 60000, optional: true }
+- runFlow:
+    when: { visible: "Not Now" }
+    optional: true
+    commands:
+      - tapOn: { text: "Not Now", optional: true }
+- runFlow:
+    when: { visible: ".*Would Like to Send You Notifications.*" }
+    optional: true
+    commands:
+      - tapOn: { text: "Allow", optional: true }
