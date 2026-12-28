@@ -1,0 +1,61 @@
+appId: in.activ.membership
+---
+- runFlow: { file: ios-signin.yaml, env: { EMAIL: "member.a@example.test" } }
+# Plan and certificate
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Plan & Renewal", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Plan & Renewal", optional: true }
+- extendedWaitUntil: { visible: "Membership plan", timeout: 20000, optional: true }
+- extendedWaitUntil: { visible: "Days left.*", timeout: 15000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A21_Plan"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A22_Plan_scrolled"
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Membership Certificate", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Membership Certificate", optional: true }
+- extendedWaitUntil: { visible: "Download PDF", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A23_Certificate"
+
+# Business account
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Business Account", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Business Account", optional: true }
+- extendedWaitUntil: { visible: "Catalogue overview", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A24_Business"
+- tapOn: { text: "Products", rightOf: "Business", optional: true }
+- extendedWaitUntil: { visible: "Products & Services", timeout: 8000, optional: true }
+- runFlow:
+    when: { notVisible: "Products & Services" }
+    optional: true
+    commands:
+      - tapOn: { point: "30%,93%" }
+      - extendedWaitUntil: { visible: "Products & Services", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A25_Products"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A26_Products_scrolled"
+
+# Settings
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Settings", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Settings", optional: true }
+- extendedWaitUntil: { visible: "Your account, password and sign-in.", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A27_Settings"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "A28_Settings_scrolled"
+

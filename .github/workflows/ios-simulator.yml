@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    strategy: { fail-fast: false, matrix: { flow: [ios-member] } }
+    strategy: { fail-fast: false, matrix: { flow: [ios-part2, ios-part3] } }
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -19,10 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/checkout@v4
-        if: matrix.flow == 'ios-member'
         with: { repository: Tharunmacho/activ-backend, ref: fix/apple-charged-price, path: api }
       - name: Throwaway server with invented members
-        if: matrix.flow == 'ios-member'
         run: |
           (cd api && npm ci --no-audit --no-fund --legacy-peer-deps > /tmp/npm.log 2>&1) || { tail -30 /tmp/npm.log; exit 1; }
           PW="Qa1$(openssl rand -hex 8)"; echo "::add-mask::$PW"; echo "QA_PASSWORD=$PW" >> "$GITHUB_ENV"

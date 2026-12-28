@@ -1,0 +1,52 @@
+appId: in.activ.membership
+---
+- runFlow: { file: ios-signin.yaml, env: { EMAIL: "member.b@example.test" } }
+# Plans and checkout. Without a StoreKit product the button reads "Continue" and checkout shows its error state
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- tapOn: { text: "Activate membership", optional: true }
+- extendedWaitUntil: { visible: "One step away", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B04_Plans"
+- scrollUntilVisible: { element: "Order summary", direction: DOWN, timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B05_Plans_order_summary"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B06_Plans_end"
+- tapOn: { text: "(Continue|Pay .+)", optional: true }
+- extendedWaitUntil: { visible: "(Order summary|Unable to continue payment)", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B07_Checkout"
+
+- runFlow: { file: ios-home.yaml, optional: true }
+- extendedWaitUntil: { visible: "Quick actions", timeout: 20000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B01_Dashboard"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B02_Dashboard_scrolled"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "B03_Dashboard_scrolled"
+
+# Dark. The app starts light and ignores the phone setting until the member chooses, so use its own switch
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Use dark appearance", optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D01_Dashboard_dark"
+- scroll
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D02_Dashboard_dark_scrolled"
+- runFlow: { file: ios-home.yaml, optional: true }
+- tapOn: { text: "Open menu", optional: true }
+- extendedWaitUntil: { visible: "MY ACCOUNT", timeout: 20000, optional: true }
+- scrollUntilVisible: { element: "Events", direction: DOWN, timeout: 30000, optional: true }
+- tapOn: { text: "Events", optional: true }
+- extendedWaitUntil: { visible: "Upcoming, [0-9]+", timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D03_Events_dark"
+- scrollUntilVisible: { element: "View details: .*", direction: DOWN, timeout: 30000, optional: true }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: "D04_Events_dark_card"
